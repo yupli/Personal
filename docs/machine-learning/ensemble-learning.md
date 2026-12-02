@@ -21,3 +21,84 @@ pageClass: ml-notes
 
 - **串行生成**。个体学习器之间有较强依赖，后续学习器的训练取决于前面学习器的结果，必须按顺序训练。代表方法是 **Boosting**。例如，后续模型可以重点学习前面模型预测较差的样本。
 - **并行生成**。训练一个个体学习器时，无需等待其他学习器的训练结果，因此可以同时训练多个学习器。代表方法是 **Bagging** 和**随机森林**。
+
+## 第二节 Boosting {#boosting}
+
+### 1. 从样本重加权到梯度提升
+
+**Boosting** 按顺序训练基学习器。先用初始训练集训练第一个学习器，再根据当前集成的表现确定下一轮要重点修正什么。重复至预设的 $T$ 轮，或根据验证集提前停止，最后组合各轮的预测。
+
+- **AdaBoost** 从均匀的样本权重开始。每轮训练一个学习器，按加权错误率确定它的投票权重，再提高错分样本的相对权重。预测时，各学习器按训练时确定的权重投票，加权错误率较低的学习器占更大权重。
+- **梯度提升**（gradient boosting）用损失函数的梯度确定每个样本的修正方向。下一轮拟合的是当前集成需要的修正量。只要预测还不理想，即使分类标签已经判对，样本也可能继续产生梯度。
+
+### 2. 梯度提升决策树（GBDT）怎么训练
+
+设 $F_{t-1}(x)$ 是加入第 $t$ 棵树前的模型输出，$f_t(x)$ 是新树的预测值，$\eta$ 是学习率。每次加一棵树，并将其输出缩小后加到已有预测上。最后得到初始分数 $F_0$ 与各轮树输出的加权和。
+
+$$
+F_t(x)=F_{t-1}(x)+\eta f_t(x).
+$$
+
+1. 用常数初始化模型。平方损失回归可从训练标签的均值开始。
+2. 对每个样本，根据当前预测和真实标签计算损失的导数。
+3. 用特征寻找能降低损失的切分，确定新树的结构和各叶子的修正量。
+4. 更新所有样本的预测，用更新后的预测进入下一轮。
+
+平方损失取 $\ell(y,s)=\tfrac12(y-s)^2$ 时，负梯度就是残差 $y-s$。二分类交叉熵下，树叠加的是原始分数 $s$，概率由 $p=\sigma(s)=1/(1+e^{-s})$ 得到。此时对 $s$ 的一阶导数为 $p-y$，二阶导数为 $p(1-p)$。XGBoost 和 LightGBM 都属于树提升实现。下面用它们的常用树模型来说明。 [XGBoost 论文](https://www.kdd.org/kdd2016/papers/files/rfp0697-chenAemb.pdf#page=2) · [LightGBM 论文](https://papers.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html)
+
+### 3. XGBoost {#xgboost}
+
+#### 二阶近似与叶子输出
+
+第 $t$ 轮固定已有模型。设 $s_i=F_{t-1}(x_i)$，$g_i$ 和 $h_i$ 分别是损失 $\ell(y_i,s_i)$ 对当前分数的一阶、二阶导数。给样本 $i$ 加上修正量 $w$，其损失变化可用二阶近似表示。
+
+$$
+\Delta\ell_i\approx g_iw+\tfrac12h_iw^2.
+$$
+
+落到同一叶子的样本共享修正量。设该叶子的梯度和为 $G$、二阶导数和为 $H$，对叶子输出加 $\tfrac12\lambda w^2$ 的 L2 惩罚。令近似目标对 $w$ 的导数 $G+(H+\lambda)w$ 为零，得到最优叶子输出。
+
+$$
+w^*=-\frac{G}{H+\lambda}.
+$$
+
+$G$ 决定修正方向，$H+\lambda$ 控制修正幅度。$\lambda$ 越大，叶子输出越向零收缩。训练好树后，再用学习率 $\eta$ 缩小整棵树对集成输出的贡献。下文采用只含 L2 惩罚的形式。 [Chen 与 Guestrin，XGBoost §2](https://www.kdd.org/kdd2016/papers/files/rfp0697-chenAemb.pdf#page=2)
+
+#### 如何挑选切分
+
+记一个节点 $I$ 的分数为 $S(I)=G_I^2/(H_I+\lambda)$，其中 $G_I$ 和 $H_I$ 是该节点内样本的导数和。切分后用左右子节点 $L$、$R$ 代替父节点 $I$。切分增益 $\Delta$ 是近似目标的下降量，扣除新增一个叶子的惩罚 $\gamma$。
+
+$$
+\Delta=\tfrac12[S(L)+S(R)-S(I)]-\gamma.
+$$
+
+在当前要扩展的节点上，比较候选特征和切分点，选满足约束且增益最大的正增益切分。实践中，`max_depth` 限制深度，`min_child_weight` 要求子节点的二阶导数和达到下限。处理缺失值时，XGBoost 可在训练中比较向左和向右的增益，为切分学习默认方向。 [XGBoost 论文 §2–3](https://www.kdd.org/kdd2016/papers/files/rfp0697-chenAemb.pdf#page=3) · [XGBoost 参数文档](https://xgboost.readthedocs.io/en/stable/parameter.html)
+
+#### 手算第一棵树
+
+设四个样本的特征 $x$ 依次为 $1,2,3,4$，标签为 $-2,-1,1,2$。平方损失下，初始预测取均值 $0$，所以梯度为 $2,1,-1,-2$，每个样本的二阶导数为 $1$。取 $\lambda=1$、$\gamma=0$。
+
+- 按 $x<2.5$ 切分时，左右两边的 $(G,H)$ 分别为 $(3,2)$ 和 $(-3,2)$。父节点的 $G=0$，切分增益是 $\tfrac12(3+3)=3$。其余两个候选切分的增益均为 $1.5$。
+- 左叶输出 $-1$，右叶输出 $1$。如果第一棵树只切这一刀，且 $\eta=0.3$，更新后的四个预测依次为 $-0.3,-0.3,0.3,0.3$。
+- 第二轮用更新后的预测重算梯度，得到 $1.7,0.7,-0.7,-1.7$。第二棵树继续修正当前集成的误差。
+
+### 4. LightGBM {#lightgbm}
+
+LightGBM 同样按轮计算一阶、二阶导数，用节点里的导数和衡量切分，并将新树的输出加到已有预测上。以上例为例，如果直方图保留了 $2$ 和 $3$ 之间的候选边界，且只允许两个叶子、其余设定相同，两种实现都可以用这一次切分把前两个样本和后两个样本分开。LightGBM 的特点主要体现在如何高效搜索切分，以及一棵树中优先切哪个叶子。 [LightGBM 特性文档](https://lightgbm.readthedocs.io/en/stable/Features.html)
+
+#### 直方图与逐叶生长
+
+- **直方图分箱**。先把连续特征映射到有限个区间，即 bin。对当前叶子，累加各 bin 中样本的 $g_i$ 和 $h_i$。扫描分箱边界时，用累计和得到左侧统计量，再从节点总和中减去左侧，得到右侧。样本仍要用于建直方图，寻找切分时只需扫描分箱边界。分箱越粗，候选越少，也越可能跳过某个有用的切分点。
+- **直方图相减**。父节点的直方图等于两个子节点直方图之和。可以只扫描样本较少的子节点，用父节点的直方图减去它，得到另一侧的直方图。
+- **逐叶生长**（leaf-wise）。每次从整棵树仍可切分的叶子中挑选增益最大的一个。比如左支较深的叶子增益为 8，右支较浅的叶子增益为 3，LightGBM 会先切左支。这样可以把有限的叶子数用在更能降低训练损失的位置，也可能让某条分支过深。可用 `num_leaves`、`max_depth` 和 `min_data_in_leaf` 控制复杂度。 [LightGBM 特性文档](https://lightgbm.readthedocs.io/en/stable/Features.html) · [LightGBM 参数文档](https://lightgbm.readthedocs.io/en/stable/Parameters.html)
+
+#### GOSS 与 EFB
+
+- **基于梯度的单边采样（GOSS）**。保留绝对梯度较大的样本，从其余样本中随机保留一部分，并对这部分样本加权补偿。这样可以用更少的样本估计切分增益，同时保留梯度较大的样本提供的信息。GOSS 是可选的采样策略，可通过 `data_sample_strategy=goss` 启用。 [LightGBM 论文](https://proceedings.neurips.cc/paper/2017/file/6449f44a102fde848669bdd9eb6b76fa-Paper.pdf) · [LightGBM 采样参数](https://lightgbm.readthedocs.io/en/stable/Parameters.html#data_sample_strategy)
+- **互斥特征捆绑（EFB）**。把很少同时非零的稀疏特征放到同一个特征束，用不同的 bin 编码区间区分原始特征。例如，同一类别字段的多个独热列每行至多有一列为 1，可以放进同一个特征束。这样能减少需要处理的特征数。 [LightGBM 论文](https://proceedings.neurips.cc/paper/2017/file/6449f44a102fde848669bdd9eb6b76fa-Paper.pdf)
+
+### 5. 怎样比较两种实现
+
+- **切分搜索**。两者都支持直方图。XGBoost 还提供 `exact` 和 `approx` 等树方法。 [XGBoost 树方法文档](https://xgboost.readthedocs.io/en/stable/treemethod.html)
+- **树的生长顺序**。XGBoost 的 `depthwise` 优先扩展靠近根的节点，支持的树方法也可用 `lossguide` 优先扩展损失下降最大的节点。LightGBM 用逐叶生长，即使设置了 `max_depth`，也仍按增益挑选允许切分的叶子。 [XGBoost 参数文档](https://xgboost.readthedocs.io/en/stable/parameter.html) · [LightGBM 特性文档](https://lightgbm.readthedocs.io/en/stable/Features.html)
+- **实际效果**。准确率和速度都取决于数据、参数与硬件。可在同一数据划分上，用验证集选择学习率、树复杂度和停止轮数，再用保留的测试集比较同一个性能指标，并记录训练时间。

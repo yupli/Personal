@@ -15,3 +15,4 @@ pageClass: ml-notes
 ### [第二章 集成学习](./ensemble-learning.md)
 
 - [第一节 个体集成](./ensemble-learning.md#individual-learners-and-ensembles)
+- [第二节 Boosting](./ensemble-learning.md#boosting)
