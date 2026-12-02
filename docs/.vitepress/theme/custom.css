@@ -516,6 +516,110 @@ body:has(.VPDoc) {
   text-align: center;
 }
 
+.vp-doc .boosting-map {
+  --tree-line: var(--vp-c-text-3);
+  max-width: 43rem;
+  margin-inline: auto;
+}
+
+.boosting-map__root,
+.boosting-map__node {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+}
+
+.boosting-map__root {
+  display: table;
+  background: var(--vp-c-brand-soft);
+}
+
+.boosting-map__node small {
+  display: block;
+}
+
+.boosting-map small {
+  font-size: 0.85rem;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .boosting-map ul {
+  list-style: none;
+  margin-block: 0;
+}
+
+.vp-doc .boosting-map li {
+  position: relative;
+  margin: 0;
+}
+
+.vp-doc .boosting-map__children,
+.vp-doc .boosting-map__branches {
+  margin-inline-start: 0.9rem;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 1px solid var(--tree-line);
+}
+
+.boosting-map__children > li::before,
+.boosting-map__branches > li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.85em;
+  inset-inline-start: -0.9rem;
+  width: 0.65rem;
+  border-block-start: 1px solid var(--tree-line);
+}
+
+.vp-doc .boosting-map__branches > li {
+  padding-block-start: 0.4rem;
+}
+
+.boosting-map [id] {
+  scroll-margin-top: calc(var(--vp-nav-height) + 64px);
+}
+
+@media (min-width: 640px) {
+  .boosting-map__root {
+    margin-inline: auto;
+  }
+
+  .vp-doc .boosting-map__branches {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline-start: 0;
+    padding: 1.5rem 0 0;
+    border: 0;
+  }
+
+  .boosting-map__branches::before {
+    content: "";
+    position: absolute;
+    inset: 0 50% auto auto;
+    height: 0.75rem;
+    border-inline-start: 1px solid var(--tree-line);
+  }
+
+  .vp-doc .boosting-map__branches > li {
+    padding: 0 0.5rem;
+  }
+
+  .boosting-map__branches > li::before {
+    inset-block-start: -0.75rem;
+    inset-inline-start: 50%;
+    width: 50%;
+    height: 0.75rem;
+    border-inline-start: 1px solid var(--tree-line);
+  }
+
+  .boosting-map__branches > li:last-child::before {
+    inset-inline-start: 0;
+    border-inline-start: 0;
+    border-inline-end: 1px solid var(--tree-line);
+  }
+}
+
 .rl-summary .vp-doc mjx-container[display="true"] {
   padding: 0.45rem 0.65rem;
   background: var(--vp-c-bg-soft);
