@@ -21,7 +21,7 @@ function files(dir) {
 const built = new Set(files(source));
 const assets = new Set([...built].filter(x=>x.startsWith("assets/")));
 const safeAsset = name => /^assets\/(?:[\w.-]+\/)*[\w.-]+$/.test(name) && !name.split("/").includes("..");
-const generatedPage = name => /^(?:or-opt|reinforcement-learning)\/(?:[\w.-]+\/)*[\w.-]+\.html$/.test(name);
+const generatedPage = name => /^(?:or-opt|reinforcement-learning|machine-learning)\/(?:[\w.-]+\/)*[\w.-]+\.html$/.test(name);
 const legacy = {};
 let publishError;
 await ghPages.publish(source, {

@@ -102,7 +102,7 @@ onBeforeUnmount(()=>window.removeEventListener("keydown",shortcut));
       <div class="pk-dialog-bar"><h2 id="pk-search-heading">搜索笔记</h2><button type="button" class="pk-btn" @click="dialog?.close()">关闭</button></div>
       <input ref="input" class="pk-input" v-model="query" type="search" aria-label="搜索关键词" placeholder="例如：贝尔曼、BOE、单纯形法" @keydown="goToFirst" @compositionstart="composing = true" @compositionend="composing = false" @blur="composing = false">
       <div class="pk-filters">
-        <label>板块 <select class="pk-input" v-model="area"><option value="">全部</option><option value="or">运筹优化</option><option value="rl">强化学习</option></select></label>
+        <label>板块 <select class="pk-input" v-model="area"><option value="">全部</option><option value="or">运筹优化</option><option value="rl">强化学习</option><option value="ml">机器学习</option></select></label>
       </div>
       <p role="status" v-if="state==='loading'">正在加载搜索索引…</p>
       <p v-else-if="state==='error'" role="status">暂时无法加载搜索索引。 <button type="button" class="pk-btn" @click="load">重试</button></p>

@@ -19,7 +19,9 @@ export async function writeSearchIndex(outDir: string) {
     const headings = [...body.matchAll(/<h[2-4]\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h[2-4]>/g)];
     return {
       title, path: path.replace(/(?:^|\/)index\.html$/, match => match.startsWith("/") ? "/" : ""),
-      area: path.startsWith("reinforcement-learning/") ? "rl" : path.startsWith("or-opt/") ? "or" : "home",
+      area: path.startsWith("reinforcement-learning/") ? "rl"
+        : path.startsWith("or-opt/") ? "or"
+        : path.startsWith("machine-learning/") ? "ml" : "home",
       sections: [
         { id:"", title:"", text:plain(body.slice(0,headings[0]?.index ?? body.length)) },
         ...headings.map((h,i) => ({

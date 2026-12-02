@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: 个人知识库
-  tagline: 运筹优化与强化学习笔记
+  tagline: 运筹优化、强化学习与机器学习笔记
 
 features:
   - title: 运筹优化
@@ -14,4 +14,8 @@ features:
     details: 从基本概念与贝尔曼方程读起，沿课程顺序回顾公式、算法和例子。
     link: /reinforcement-learning/
     linkText: 浏览强化学习
+  - title: 机器学习
+    details: 记录机器学习的基本概念、模型和算法。
+    link: /machine-learning/
+    linkText: 浏览机器学习
 ---

@@ -10,7 +10,7 @@ const LOGO_ASSET = `${BASE}logo.svg?v=2`;
 
 export default defineConfig({
   title: "个人知识库",
-  description: "运筹优化与强化学习笔记",
+  description: "运筹优化、强化学习与机器学习笔记",
   lang: "zh-CN",
   base: BASE,
 
@@ -79,6 +79,7 @@ export default defineConfig({
       { text: "首页", link: "/" },
       { text: "运筹优化", link: "/or-opt/", activeMatch: "/or-opt/" },
       { text: "强化学习", link: "/reinforcement-learning/", activeMatch: "/reinforcement-learning/" },
+      { text: "机器学习", link: "/machine-learning/", activeMatch: "/machine-learning/" },
     ],
 
     sidebar: {
@@ -180,6 +181,9 @@ export default defineConfig({
         })),
         { text: "附录", link: "/reinforcement-learning/appendix" },
         { text: "课件", link: courseSlidesUrl },
+      ],
+      "/machine-learning/": [
+        { text: "机器学习", link: "/machine-learning/" },
       ],
     },
 
