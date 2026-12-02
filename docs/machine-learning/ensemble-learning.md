@@ -2,6 +2,30 @@
 pageClass: ml-notes
 ---
 
+<script setup>
+import page1 from './resources/boosting-original/01.png'
+import page2 from './resources/boosting-original/02.png'
+import page3 from './resources/boosting-original/03.png'
+import page4 from './resources/boosting-original/04.png'
+import page5 from './resources/boosting-original/05.png'
+import page6 from './resources/boosting-original/06.png'
+import page7 from './resources/boosting-original/07.png'
+import page8 from './resources/boosting-original/08.png'
+import page9 from './resources/boosting-original/09.png'
+
+const originalPages = [
+  { src: page1, width: 1838, height: 2392, alt: '前向分步加法模型，以及 AdaBoost 和 Gradient Boosting 的并排迭代流程', id: 'boosting-example' },
+  { src: page2, width: 1878, height: 9138, alt: 'AdaBoost 的初始化、前两轮训练与样本权重变化', id: 'adaboost-example' },
+  { src: page3, width: 1646, height: 988, alt: 'AdaBoost 第三轮及后续迭代与最终加权投票' },
+  { src: page4, width: 1870, height: 2188, alt: 'Gradient Boosting 回归算例、平方损失与初始预测', id: 'gradient-boosting-example' },
+  { src: page5, width: 1728, height: 2698, alt: '梯度提升第一轮计算负梯度、构造训练数据并拟合回归树' },
+  { src: page6, width: 1710, height: 1060, alt: '第一棵回归树的叶子输出及第一轮预测结果' },
+  { src: page7, width: 1683, height: 435, alt: '梯度提升第二轮用当前集成重新计算负梯度' },
+  { src: page8, width: 1846, height: 746, alt: '梯度提升第二轮更新集成及四个样本的预测值' },
+  { src: page9, width: 1492, height: 1183, alt: '梯度提升第三轮及后续迭代' },
+]
+</script>
+
 # 第二章 集成学习
 
 ## 第一节 个体集成 {#individual-learners-and-ensembles}
@@ -59,172 +83,8 @@ pageClass: ml-notes
   <figcaption>图 1　Boosting 的两种思路与代表方法</figcaption>
 </figure>
 
-### 1. 从整体迭代流程理解 {#boosting-example}
-
-AdaBoost 和 Gradient Boosting 都可以写成**前向分步加法模型**。每一轮训练一个新的基学习器，把它加到已有的集成模型上。
-
-$$
-F_t(x)=F_{t-1}(x)+a_t h_t(x).
-$$
-
-$F_{t-1}$ 是前 $t-1$ 轮的集成，$h_t$ 是本轮的新学习器，$a_t$ 是它的组合系数。读下面两列时，留意每一轮结束后，下一棵树拿到什么来训练。
-
-<figure class="boosting-flow">
-  <section class="boosting-flow__card" aria-label="AdaBoost 训练流程">
-    <strong>AdaBoost</strong>
-    <ol>
-      <li>初始化训练样本的权重</li>
-      <li>用原标签和初始权重训练第一棵分类树</li>
-      <li><strong>提高错分样本的相对权重</strong></li>
-      <li>用新权重训练第二棵分类树</li>
-      <li><strong>再次更新样本权重</strong></li>
-    </ol>
-  </section>
-  <section class="boosting-flow__card" aria-label="Gradient Boosting 训练流程">
-    <strong>Gradient Boosting</strong>
-    <ol>
-      <li>初始化集成预测</li>
-      <li>用第一棵回归树拟合初始负梯度</li>
-      <li><strong>更新预测，重新计算负梯度</strong></li>
-      <li>让第二棵回归树拟合新的负梯度</li>
-      <li><strong>再次更新预测和负梯度</strong></li>
-    </ol>
-  </section>
-  <figcaption>图 2　两种方法怎样进入下一轮</figcaption>
-</figure>
-
-### 2. AdaBoost 的迭代过程 {#adaboost-example}
-
-#### 初始化样本权重
-
-四个训练样本的真实标签依次为 $+1,-1,+1,-1$。每个样本的初始权重都是 $D_1(i)=1/4$。下面用两棵示例分类树的预测演示权重怎样更新。
-
-#### 第 1 轮 · 训练、计错、更新权重
-
-假设第一棵树 $h_1$ 的预测如下。看看哪一个样本会被下一棵树优先关注。
-
-| 样本 | 真实标签 | 第一棵树 | 初始权重 |
-| --- | ---: | ---: | ---: |
-| 1 | +1 | +1 | 1/4 |
-| 2 | −1 | −1 | 1/4 |
-| 3 | +1 | **−1（错）** | 1/4 |
-| 4 | −1 | −1 | 1/4 |
-
-**算加权错误率与投票权。** 加权错误率 $\epsilon_t$ 是本轮所有错分样本的权重之和。错误率越低，本轮学习器的投票权 $\alpha_t$ 越大。
-
-$$
-\begin{aligned}
-\epsilon_t&=\sum_{i:\,h_t(x_i)\ne y_i}D_t(i),\\
-\alpha_t&=\tfrac12\log\frac{1-\epsilon_t}{\epsilon_t}.
-\end{aligned}
-$$
-
-只有样本 3 被错分，因此 $\epsilon_1=1/4$，$\alpha_1=\tfrac12\log 3\approx0.5493$。此时集成分数为 $F_1(x)=0.5493h_1(x)$。
-
-**更新样本权重。** 分对时 $y_ih_t(x_i)=1$，权重乘 $e^{-\alpha_t}$。分错时乘 $e^{\alpha_t}$。最后除以 $Z_t$，让新的权重总和为 1。
-
-$$
-D_{t+1}(i)=\frac{D_t(i)e^{-\alpha_t y_i h_t(x_i)}}{Z_t}.
-$$
-
-这一轮，三个分对样本的权重先各变为约 $0.1443$，样本 3 变为约 $0.4330$。归一化后，三个分对样本各占 $1/6$，样本 3 独占 $1/2$。
-
-#### 第 2 轮 · 换一棵树，用新权重训练
-
-第一棵树留在集成里。第二棵树仍用原始特征和标签训练，现在**样本 3 的权重占一半**。假设新树分对了样本 3，但错分了样本 2。
-
-| 样本 | 真实标签 | 第 2 轮训练权重 | 第二棵树 |
-| --- | ---: | ---: | ---: |
-| 1 | +1 | 1/6 | +1 |
-| 2 | −1 | 1/6 | **+1（错）** |
-| 3 | +1 | 1/2 | +1 |
-| 4 | −1 | 1/6 | −1 |
-
-第二棵树的加权错误率是 $\epsilon_2=1/6$，投票权为 $\alpha_2=\tfrac12\log 5\approx0.8047$。以样本 3 为例，第一棵投负类，第二棵投正类，合计 $-0.5493+0.8047=0.2554$，所以两棵树合起来把它判为正类。
-
-<figure class="boosting-weights">
-  <ul class="boosting-weights__legend">
-    <li><span class="sample-1"></span>样本 1</li><li><span class="sample-2"></span>样本 2</li><li><span class="sample-3"></span>样本 3</li><li><span class="sample-4"></span>样本 4</li>
-  </ul>
-  <div class="boosting-weights__row">
-    <strong>第 1 轮前</strong>
-    <div class="boosting-weights__bar" role="img" aria-label="样本 1 至 4 的权重各为 25%">
-      <span class="sample-1" style="flex:25">25%</span><span class="sample-2" style="flex:25">25%</span><span class="sample-3" style="flex:25">25%</span><span class="sample-4" style="flex:25">25%</span>
-    </div>
-  </div>
-  <div class="boosting-weights__row">
-    <strong>第 2 轮前</strong>
-    <div class="boosting-weights__bar" role="img" aria-label="样本 1 至 4 的权重依次为六分之一、六分之一、二分之一、六分之一">
-      <span class="sample-1" style="flex:1">16.7%</span><span class="sample-2" style="flex:1">16.7%</span><span class="sample-3" style="flex:3">50%</span><span class="sample-4" style="flex:1">16.7%</span>
-    </div>
-  </div>
-  <div class="boosting-weights__row">
-    <strong>第 3 轮前</strong>
-    <div class="boosting-weights__bar" role="img" aria-label="样本 1 至 4 的权重依次为 10%、50%、30%、10%">
-      <span class="sample-1" style="flex:1">10%</span><span class="sample-2" style="flex:5">50%</span><span class="sample-3" style="flex:3">30%</span><span class="sample-4" style="flex:1">10%</span>
-    </div>
-  </div>
-  <figcaption>图 3　错分样本的权重先集中到样本 3，再转到样本 2</figcaption>
-</figure>
-
-如果继续训练，第三棵树就使用图中的第 3 轮权重。重复上述过程，最后对所有学习器加权投票，取集成分数的符号。
-
-$$
-\hat y(x)=\operatorname{sign}\!\left(\sum_{t=1}^{T}\alpha_t h_t(x)\right).
-$$
-
-### 3. Gradient Boosting 的迭代过程 {#gradient-boosting-example}
-
-#### 初始化集成模型
-
-这次用四个样本做回归。$x$ 依次为 $1,2,3,4$，真实值为 $2,4,8,10$。取平方损失 $\ell(y,F)=\tfrac12(y-F)^2$，最小化初始损失的常数是标签均值 $F_0=6$。此时集成只有这个常数，还没有树。下文用只切一次的回归树，学习率为 $\eta=0.5$。
-
-#### 第 1 轮 · 拟合初始残差
-
-**算负梯度。** 平方损失对预测值的导数是 $F-y$，所以负梯度正好是残差。正残差表示该把预测往上调，负残差表示该往下调。
-
-$$
-r_{t,i}=y_i-F_{t-1}(x_i).
-$$
-
-| $x$ | 真值 $y$ | 初始预测 $F_0$ | 残差 $r_1$ |
-| ---: | ---: | ---: | ---: |
-| 1 | 2 | 6 | −4 |
-| 2 | 4 | 6 | −2 |
-| 3 | 8 | 6 | +2 |
-| 4 | 10 | 6 | +4 |
-
-**训练新树。** 把残差当作回归目标，比较候选切分的拟合平方误差。最优切分在 $x=2.5$。左叶拟合 $-4,-2$ 的均值 $-3$，右叶拟合 $2,4$ 的均值 $3$。
-
-**更新集成。** 将树的输出乘 $0.5$ 后加到已有预测。于是左边两个样本从 6 降到 4.5，右边两个从 6 升到 7.5。
-
-$$
-F_1(x)=6+0.5h_1(x).
-$$
-
-#### 第 2 轮 · 用当前集成重新计算残差
-
-**算新残差。** 现在用的是整套集成 $F_1$ 的预测，其中包含初始值 6 和第一棵树的修正。新树拿到的是 $-2.5,-0.5,+0.5,+2.5$。
-
-**拟合并更新。** 三个候选切分的残差平方和依次是 $14/3,4,14/3$，最优切分仍在 $x=2.5$。这一次，左右叶的输出变成 $-1.5$ 和 $+1.5$。
-
-$$
-\begin{aligned}
-F_2(x)&=F_1(x)+0.5h_2(x)\\
-      &=6+0.5h_1(x)+0.5h_2(x).
-\end{aligned}
-$$
-
-| $x$ | 第 1 轮后 $F_1$ | 第 2 轮残差 | 新树 $h_2$ | 第 2 轮后 $F_2$ |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 4.5 | −2.5 | −1.5 | 3.75 |
-| 2 | 4.5 | −0.5 | −1.5 | 3.75 |
-| 3 | 7.5 | +0.5 | +1.5 | 8.25 |
-| 4 | 7.5 | +2.5 | +1.5 | 8.25 |
-
-如果继续训练，第三棵树就拟合 $y-F_2$。例如，第 1 个样本的修正目标从 $-4$ 变成 $-2.5$，再变成 $-1.75$，因为当前预测一步步靠近了真实值 2。
-
-### 4. 总结对比 {#boosting-comparison}
-
-- **AdaBoost 调整每个样本的训练权重。** 真实标签继续作为训练目标。样本 3 从占 25% 的普通样本，变成下一轮占 50% 的重点样本。各树按自己的投票权投票。
-- **Gradient Boosting 更新每个样本的拟合目标。** 新树拟合当前集成的负梯度。平方损失下，这个目标就是残差。各树给出数值修正，逐轮加到当前预测上。
+<div class="boosting-original" aria-label="AdaBoost 与 Gradient Boosting 原版讲解">
+  <a v-for="page in originalPages" :key="page.src" :id="page.id" :href="page.src" target="_blank" rel="noopener" :aria-label="page.alt + '，打开原图'">
+    <img :src="page.src" :width="page.width" :height="page.height" :alt="page.alt" loading="lazy" decoding="async">
+  </a>
+</div>
