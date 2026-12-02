@@ -462,23 +462,31 @@ html:not(.dark) .VPDoc .aside-curtain {
   line-height: 1.5;
 }
 
-.rl-summary .vp-doc figure {
+body:has(.ml-notes) {
+  min-width: 0;
+}
+
+:is(.rl-summary, .ml-notes) .vp-doc figure {
   margin: 1.4rem 0;
 }
 
-.rl-summary .vp-doc figure img {
+:is(.rl-summary, .ml-notes) .vp-doc figure img {
   display: block;
   max-width: 100%;
   height: auto;
   margin-inline: auto;
 }
 
-.rl-summary .vp-doc figcaption {
+:is(.rl-summary, .ml-notes) .vp-doc figcaption {
   margin: 0.65rem auto 0;
   max-width: 38rem;
   color: var(--vp-c-text-2);
   font-size: 0.9rem;
   line-height: 1.65;
+}
+
+.ml-notes .vp-doc figcaption {
+  text-align: center;
 }
 
 .rl-summary .vp-doc mjx-container[display="true"] {
