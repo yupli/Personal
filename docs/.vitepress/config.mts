@@ -183,13 +183,7 @@ export default defineConfig({
         { text: "课件", link: courseSlidesUrl },
       ],
       "/machine-learning/": [
-        { text: "机器学习课程大纲", link: "/machine-learning/" },
-        { text: "基础与数学", link: "/machine-learning/#foundations" },
-        { text: "监督学习", link: "/machine-learning/#supervised-learning" },
-        { text: "评估、特征与集成", link: "/machine-learning/#evaluation-and-ensembles" },
-        { text: "无监督学习", link: "/machine-learning/#unsupervised-learning" },
-        { text: "神经网络与进阶方向", link: "/machine-learning/#advanced-topics" },
-        { text: "工程实践与项目", link: "/machine-learning/#projects" },
+        { text: "机器学习", link: "/machine-learning/" },
       ],
     },
 
