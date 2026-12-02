@@ -35,7 +35,7 @@
   --vp-shadow-2: 0 12px 40px rgba(0, 0, 0, 0.08);
 
   /* 正文区：靠拢 Material for MkDocs（如 https://smilingwayne.github.io/me/OROpt/ ） */
-  --doc-prose-max: 48rem; /* ≈768px@16px，与 MkDocs Material 主内容区常见宽度一致 */
+  --doc-prose-max: 54rem;
   --doc-prose-lh: 1.7; /* Material 正文字行高约 1.6~1.7，中文略松 */
   --doc-prose-p-gap: 0.82em; /* 段间距略紧、更像「成段叙述」 */
   /* 正文主色：Material 用约 0.85~0.87 黑，略柔于纯 #333 */
@@ -231,9 +231,46 @@ html:not(.dark) .VPDoc {
   background: #ffffff;
 }
 
-/* 右侧大纲底部渐变，与主栏白底一致（原主题用 --vp-c-bg 易露灰边） */
-html:not(.dark) .VPDoc .aside-curtain {
-  background: linear-gradient(transparent, #ffffff 70%);
+.Layout:has(.VPDoc.has-sidebar) {
+  --vp-layout-max-width: 1320px;
+}
+
+body:has(.VPDoc) {
+  min-width: 0;
+}
+
+/* 桌面也使用 VitePress 的顶部目录，展开时覆盖正文，不占一列。 */
+@media (min-width: 960px) {
+  .Layout .VPLocalNav:not(.empty) {
+    display: block;
+  }
+
+  .VPLocalNav > .container {
+    max-width: calc(var(--doc-prose-max) + 128px);
+    margin-inline: auto;
+    padding-inline: 64px;
+  }
+
+  .VPLocalNav .VPLocalNavOutlineDropdown {
+    position: relative;
+    padding: 0;
+  }
+
+  .VPLocalNav .VPLocalNavOutlineDropdown > button {
+    min-height: 40px;
+  }
+
+  .VPLocalNav .VPLocalNavOutlineDropdown .items {
+    inset: 100% auto auto 0;
+    width: 24rem;
+    max-height: calc(100dvh - var(--vp-nav-height) - 56px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .VPLocalNav.has-sidebar {
+    padding-right: calc((100vw - var(--vp-layout-max-width)) / 2);
+  }
 }
 
 .VPSidebar {
@@ -293,12 +330,6 @@ html:not(.dark) .VPDoc .aside-curtain {
 @media (min-width: 960px) {
   .vp-doc :is(h1, h2, h3, h4, h5, h6)[id] {
     scroll-margin-top: calc(var(--vp-nav-height) + 64px);
-  }
-}
-
-@media (min-width: 1280px) {
-  .vp-doc :is(h1, h2, h3, h4, h5, h6)[id] {
-    scroll-margin-top: calc(var(--vp-nav-height) + 16px);
   }
 }
 
@@ -462,10 +493,6 @@ html:not(.dark) .VPDoc .aside-curtain {
   line-height: 1.5;
 }
 
-body:has(.ml-notes) {
-  min-width: 0;
-}
-
 :is(.rl-summary, .ml-notes) .vp-doc figure {
   margin: 1.4rem 0;
 }
@@ -572,12 +599,7 @@ div[class*="language-"] {
   background: color-mix(in srgb, var(--vp-c-bg-soft) 45%, transparent);
 }
 
-/* ----- 大纲 / 编辑链接 / 更新于 ----- */
-.VPDocAsideOutline .outline-link.active {
-  color: var(--vp-c-brand-1);
-  font-weight: 600;
-}
-
+/* ----- 编辑链接 / 更新于 ----- */
 .VPDocFooter {
   border-top: 1px solid var(--vp-c-divider);
   padding-top: 1.25rem;
