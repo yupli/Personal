@@ -151,7 +151,7 @@ $$
 
 ### 4. PR 曲线 {#precision-recall-curve}
 
-**PR 曲线**（precision–recall curve）以召回率 $R$ 为横轴、精确率 $P$ 为纵轴。每个返回数量或分类阈值对应一个点。前例的两个点分别是 $(0.40,0.80)$ 和 $(0.75,0.60)$。[PR 曲线示例](https://scikit-learn.org/stable/auto_examples/model_selection/plot_precision_recall.html)
+**PR 曲线**（precision–recall curve）以召回率 $R$ 为横轴、精确率 $P$ 为纵轴。每个返回数量或分类阈值对应一个点。前例的两个点分别是 $(0.40,0.80)$ 和 $(0.75,0.60)$。
 
 <figure>
   <img src="./resources/precision-recall-curves.png" alt="三条示意 PR 曲线，A 与 B 相交，C 始终较低。对角点线标出了 A 和 B 的平衡点。" width="1116" height="1007" loading="lazy">
@@ -162,7 +162,7 @@ $$
 
 ### 5. 平衡点（BEP） {#break-even-point}
 
-**平衡点**（break-even point，BEP）是 PR 曲线与 $P=R$ 的交点，BEP 的数值就是该点共同的精确率和召回率。图中 A 为 70%，B 为 75%，按 BEP 比较 B 更好。BEP 只反映这个点的表现。如果离散阈值对应的相邻两点落在对角线两侧，可用线性插值估计交点。[《Introduction to Information Retrieval》第 8.4 节](https://www-nlp.stanford.edu/IR-book/html/htmledition/evaluation-of-ranked-retrieval-results-1.html)
+**平衡点**（break-even point，BEP）是 PR 曲线与 $P=R$ 的交点，BEP 的数值就是该点共同的精确率和召回率。图中 A 为 70%，B 为 75%，按 BEP 比较 B 更好。BEP 只反映这个点的表现。如果离散阈值对应的相邻两点落在对角线两侧，可用线性插值估计交点。
 
 ### 6. F1 与 $F_\beta$ {#f-score}
 
@@ -186,8 +186,6 @@ $$
 - $\beta>1$ 时更重视召回率，例如 $F_2$ 适合更在意漏检的任务。
 - $0<\beta<1$ 时更重视精确率，例如 $F_{0.5}$ 适合更在意误报的任务。
 
-[《Introduction to Information Retrieval》第 8.3 节](https://nlp.stanford.edu/IR-book/pdf/08eval.pdf#page=6)
-
 ### 7. 宏平均精确率、召回率与 F1 {#macro-averaging}
 
 **宏平均**（macro-average）可汇总多张二分类混淆矩阵。例如，每次训练和测试得到一张矩阵。多分类时，也可依次把一个类别当作正类、其余类别当作负类，为每类得到一张矩阵。
@@ -207,7 +205,7 @@ $$
 \mathrm{macro\text{-}F1}=\frac{2\bar P\bar R}{\bar P+\bar R}.
 $$
 
-scikit-learn 的 `f1_score(average="macro")` 先算每类的 F1，再取算术平均。平均顺序不同，结果也可能不同。[scikit-learn 文档](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html)
+scikit-learn 的 `f1_score(average="macro")` 先算每类的 F1，再取算术平均。平均顺序不同，结果也可能不同。
 
 例如，两组的 $(P_i,R_i)$ 分别为 $(0.8,0.2)$ 和 $(0.2,0.8)$。先平均得到 $\bar P=\bar R=0.5$，教材口径的宏 F1 为 $0.5$。先算每组 F1 则各得 $0.32$，平均也是 $0.32$。
 
@@ -225,7 +223,7 @@ $$
 - **真正例率**（true positive rate，TPR）是实际正类中被识别的比例，也就是召回率。
 - **假正例率**（false positive rate，FPR）是实际负类中被误报为正类的比例。
 
-**ROC 曲线**（receiver operating characteristic curve）以 FPR 为横轴、TPR 为纵轴，展示识别正类与误报负类的权衡。阈值从高到低扫过全部分数时，曲线从 $(0,0)$ 到 $(1,1)$。左上角 $(0,1)$ 表示找出所有正类且无误报，对角线表示随机排序基准。[Fawcett，ROC 分析入门](https://www.math.ucdavis.edu/~saito/data/roc/fawcett-roc.pdf#page=2)
+**ROC 曲线**（receiver operating characteristic curve）以 FPR 为横轴、TPR 为纵轴，展示识别正类与误报负类的权衡。阈值从高到低扫过全部分数时，曲线从 $(0,0)$ 到 $(1,1)$。左上角 $(0,1)$ 表示找出所有正类且无误报，对角线表示随机排序基准。
 
 例如，6 个测试样本按分数从高到低排列为 $0.9(+)$、$0.8(-)$、$0.7(+)$、$0.6(+)$、$0.5(-)$、$0.4(-)$，括号内为真实类别。阈值取 $0.7$ 时，前三个样本被判为正类，其中 2 个真正例、1 个假正例。图上的坐标为 $(\mathrm{FPR},\mathrm{TPR})=(1/3,2/3)$。
 
@@ -236,7 +234,7 @@ $$
 
 ### 9. AUC {#roc-auc}
 
-**ROC AUC**（area under the ROC curve）是 ROC 曲线下的面积，取值在 $[0,1]$。完美排序的 AUC 为 $1$，随机排序的期望为 $0.5$。图 2 中两块阴影矩形的面积分别为 $(1/3)(1/3)$ 和 $(2/3)(1)$，相加得 $7/9\approx 0.778$。[Fawcett，ROC 曲线下面积](https://www.math.ucdavis.edu/~saito/data/roc/fawcett-roc.pdf#page=8)
+**ROC AUC**（area under the ROC curve）是 ROC 曲线下的面积，取值在 $[0,1]$。完美排序的 AUC 为 $1$，随机排序的期望为 $0.5$。图 2 中两块阴影矩形的面积分别为 $(1/3)(1/3)$ 和 $(2/3)(1)$，相加得 $7/9\approx 0.778$。
 
 AUC 也衡量**正负样本的排序**。随机抽一正一负，分数记为 $S_+$ 和 $S_-$。正样本得分较高记 1 分，同分记半分，较低记 0 分。AUC 就是期望得分。
 
