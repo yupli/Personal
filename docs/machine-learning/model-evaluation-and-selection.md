@@ -197,3 +197,34 @@ $$
 另一种常见口径是先算每个类别的 $F_{1,i}$，再对它们取算术平均。scikit-learn 的 `f1_score(average="macro")` 采用这一口径。由于调和平均与算术平均的顺序不同，两种结果可能不同。 [scikit-learn 文档](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html)
 
 例如，两组的 $(P_i,R_i)$ 分别为 $(0.8,0.2)$ 和 $(0.2,0.8)$。先分别平均 $P$ 和 $R$，两者都得到 $0.5$，所以教材口径的宏 F1 为 $0.5$。若先算每组 F1，两组各为 $0.32$，再平均仍为 $0.32$。
+
+### 8. ROC 曲线 {#roc-curve}
+
+给定一个二分类模型，假设分数越高，样本越可能属于正类。把分数达到阈值的样本判为正类。每个阈值都对应一组预测结果，可以计算两个比例。
+
+$$
+\begin{aligned}
+\mathrm{TPR}&=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\\
+\mathrm{FPR}&=\frac{\mathrm{FP}}{\mathrm{FP}+\mathrm{TN}}.
+\end{aligned}
+$$
+
+**真正例率（True Positive Rate，TPR）**就是召回率，表示实际正类中被识别出来的比例。**假正例率（False Positive Rate，FPR）**表示实际负类中被误判为正类的比例。ROC 曲线（Receiver Operating Characteristic Curve）以 **FPR 为横轴、TPR 为纵轴**，展示改变阈值时识别正类和误报负类之间的权衡。阈值从高到低移动时，曲线从 $(0,0)$ 走到 $(1,1)$。左上角 $(0,1)$ 表示识别出所有正类且没有误报，图中的对角线是随机排序的基准。 [Fawcett，An Introduction to ROC Analysis](https://www.math.ucdavis.edu/~saito/data/roc/fawcett-roc.pdf#page=2)
+
+例如，6 个测试样本按分数从高到低排列，分数和真实类别依次为 $0.9(+)$、$0.8(-)$、$0.7(+)$、$0.6(+)$、$0.5(-)$、$0.4(-)$。阈值设为 $0.7$ 时，前三个样本被判为正类，其中 2 个是真正例，1 个是假正例。因此，ROC 图上的点是 $(\mathrm{FPR},\mathrm{TPR})=(1/3,2/3)$。
+
+![六个样本绘制的 ROC 曲线。横轴为假正例率，纵轴为真正例率。圆点标出阈值 0.7 时的位置，阴影的面积为 7/9，虚线为随机排序基准。](./resources/roc-auc.png)
+
+### 9. AUC {#roc-auc}
+
+**ROC AUC（Area Under the ROC Curve）**是 ROC 曲线下方的面积，取值在 $[0,1]$。完美排序的 AUC 为 $1$，随机排序的期望 AUC 为 $0.5$。上图的阴影可以分成两块矩形，面积分别为 $(1/3)(1/3)$ 和 $(2/3)(1)$，所以 AUC 为 $7/9\approx 0.778$。 [Fawcett，ROC 曲线下面积](https://www.math.ucdavis.edu/~saito/data/roc/fawcett-roc.pdf#page=8)
+
+AUC 也可以从**排序**理解。随机抽取一个正样本和一个负样本，记其分数为 $S_+$ 和 $S_-$。正样本分数更高记 1 分，同分记半分，正样本分数更低记 0 分。
+
+$$
+\mathrm{AUC}=\Pr(S_+>S_-)+\tfrac12\Pr(S_+=S_-).
+$$
+
+在例子中，3 个正样本与 3 个负样本组成 9 对。分数为 $0.9$ 的正样本排在全部 3 个负样本前面，另外两个正样本各排在 2 个负样本前面，因此排对了 $3+2+2=7$ 对，得到同样的 AUC。
+
+AUC 汇总了所有阈值下的排序表现。如果任务只允许很低的误报率，可在同一个允许的 FPR 下比较模型能达到的 TPR。如果更关心预测为正的样本中有多少确实是正类，可以结合前面的 [PR 曲线](#precision-recall-curve) 看精确率。
