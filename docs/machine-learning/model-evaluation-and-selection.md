@@ -173,3 +173,27 @@ $$
 - $0<\beta<1$ 时更重视精确率，例如 $F_{0.5}$ 适合更在意误报的任务。
 
 [《Introduction to Information Retrieval》第 8.3 节](https://nlp.stanford.edu/IR-book/pdf/08eval.pdf#page=6)
+
+### 7. 宏平均精确率、召回率与 F1 {#macro-averaging}
+
+如果有多张二分类混淆矩阵，可以用**宏平均（Macro-average）**汇总结果。例如，每次训练和测试得到一张混淆矩阵，或在多分类任务中依次把每个类别视为正类、其余类别视为负类，为每个类别得到一张混淆矩阵。
+
+对第 $i$ 张混淆矩阵分别计算精确率 $P_i$ 和召回率 $R_i$，再对 $n$ 张矩阵的指标取算术平均，得到**宏平均精确率（macro-P）**和**宏平均召回率（macro-R）**。每张矩阵的权重相同，与该组的样本数无关。
+
+$$
+\mathrm{macro\text{-}P}=\frac{1}{n}\sum_{i=1}^{n}P_i,
+\qquad
+\mathrm{macro\text{-}R}=\frac{1}{n}\sum_{i=1}^{n}R_i.
+$$
+
+按这里采用的教材口径，**宏 F1（macro-F1）**是宏平均精确率和宏平均召回率的调和平均数。
+
+$$
+\mathrm{macro\text{-}F1}
+=\frac{2\,\mathrm{macro\text{-}P}\,\mathrm{macro\text{-}R}}
+{\mathrm{macro\text{-}P}+\mathrm{macro\text{-}R}}.
+$$
+
+另一种常见口径是先算每个类别的 $F_{1,i}$，再对它们取算术平均。scikit-learn 的 `f1_score(average="macro")` 采用这一口径。由于调和平均与算术平均的顺序不同，两种结果可能不同。 [scikit-learn 文档](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html)
+
+例如，两组的 $(P_i,R_i)$ 分别为 $(0.8,0.2)$ 和 $(0.2,0.8)$。先分别平均 $P$ 和 $R$，两者都得到 $0.5$，所以教材口径的宏 F1 为 $0.5$。若先算每组 F1，两组各为 $0.32$，再平均仍为 $0.32$。
