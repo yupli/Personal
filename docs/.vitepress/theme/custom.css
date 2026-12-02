@@ -579,7 +579,28 @@ body:has(.VPDoc) {
   scroll-margin-top: calc(var(--vp-nav-height) + 64px);
 }
 
+.boosting-flow {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.2rem;
+}
+
+.boosting-flow__card {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+}
+
+.vp-doc .boosting-flow__card ol {
+  margin-block: 0.35rem 0;
+}
+
 @media (min-width: 640px) {
+  .boosting-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .boosting-map__root {
     margin-inline: auto;
   }
