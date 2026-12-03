@@ -86,7 +86,7 @@ $$
 
 感知机是用于二分类的单个神经元。给定输入 $x=(x_1,\ldots,x_d)$，它先对各特征加权求和并加上偏置，再用阶跃函数输出类别。这里用 $+1$ 和 $-1$ 表示两类。
 
-<figure class="perceptron-figure">
+<figure class="neural-network-figure">
   <svg viewBox="0 0 560 325" role="img" aria-labelledby="perceptron-diagram-title perceptron-diagram-desc">
     <title id="perceptron-diagram-title">感知机结构</title>
     <desc id="perceptron-diagram-desc">各输入乘上对应权重，与偏置相加得到评分 s，评分经过阶跃函数得到预测类别。</desc>
@@ -233,3 +233,95 @@ $$
 $$
 
 这个网络用隐藏层先把输入转换成两个逻辑特征，再对这些特征做一次线性分类。
+
+### 3. 多层感知机（MLP） {#mlp}
+
+#### （1）基本网络架构
+
+多层感知机（Multilayer Perceptron，MLP）是一种前馈神经网络。数据从输入层进入，依次经过隐藏层，最后由输出层给出预测。图中是一个有两个隐藏层的 MLP。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 660 390" role="img" aria-labelledby="mlp-diagram-title mlp-diagram-desc">
+    <title id="mlp-diagram-title">具有两个隐藏层的多层感知机</title>
+    <desc id="mlp-diagram-desc">从左到右分别是三个输入特征、四个第一隐藏层神经元、三个第二隐藏层神经元和两个输出单元。相邻层之间全连接，信息从左向右流动。</desc>
+    <rect x="194" y="52" width="100" height="277" rx="17" fill="var(--vp-c-brand-soft)" opacity=".5"/>
+    <rect x="366" y="52" width="100" height="277" rx="17" fill="var(--vp-c-brand-soft)" opacity=".5"/>
+    <path d="M94 119L222 84 M94 119L222 155 M94 119L222 226 M94 119L222 297 M94 191L222 84 M94 191L222 155 M94 191L222 226 M94 191L222 297 M94 263L222 84 M94 263L222 155 M94 263L222 226 M94 263L222 297 M266 84L394 119 M266 84L394 191 M266 84L394 263 M266 155L394 119 M266 155L394 191 M266 155L394 263 M266 226L394 119 M266 226L394 191 M266 226L394 263 M266 297L394 119 M266 297L394 191 M266 297L394 263 M438 119L566 155 M438 119L566 226 M438 191L566 155 M438 191L566 226 M438 263L566 155 M438 263L566 226" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.3" opacity=".42"/>
+    <g fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-text-3)" stroke-width="2">
+      <circle cx="72" cy="119" r="22"/>
+      <circle cx="72" cy="191" r="22"/>
+      <circle cx="72" cy="263" r="22"/>
+    </g>
+    <g fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)" stroke-width="2">
+      <circle cx="244" cy="84" r="22"/>
+      <circle cx="244" cy="155" r="22"/>
+      <circle cx="244" cy="226" r="22"/>
+      <circle cx="244" cy="297" r="22"/>
+    </g>
+    <g fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)" stroke-width="2">
+      <circle cx="416" cy="119" r="22"/>
+      <circle cx="416" cy="191" r="22"/>
+      <circle cx="416" cy="263" r="22"/>
+    </g>
+    <g fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)" stroke-width="2">
+      <circle cx="588" cy="155" r="22"/>
+      <circle cx="588" cy="226" r="22"/>
+    </g>
+    <g fill="var(--vp-c-text-1)" text-anchor="middle" font-size="20">
+      <text x="72" y="32">输入层</text>
+      <text x="244" y="32">隐藏层 1</text>
+      <text x="416" y="32">隐藏层 2</text>
+      <text x="588" y="32">输出层</text>
+      <text x="72" y="125">x₁</text>
+      <text x="72" y="197">x₂</text>
+      <text x="72" y="269">x₃</text>
+      <text x="244" y="90">h₁</text>
+      <text x="244" y="161">h₂</text>
+      <text x="244" y="232">h₃</text>
+      <text x="244" y="303">h₄</text>
+      <text x="416" y="125">h₁</text>
+      <text x="416" y="197">h₂</text>
+      <text x="416" y="269">h₃</text>
+      <text x="588" y="161">ŷ₁</text>
+      <text x="588" y="232">ŷ₂</text>
+    </g>
+    <g fill="var(--vp-c-text-2)" text-anchor="middle" font-size="18">
+      <text x="72" y="354">3 个特征</text>
+      <text x="244" y="354">4 个神经元</text>
+      <text x="416" y="354">3 个神经元</text>
+      <text x="588" y="354">2 个输出</text>
+    </g>
+    <path d="M 72 378 H 588 l -8 -5 M 588 378 l -8 5" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.5"/>
+  </svg>
+  <figcaption>图 2　MLP 的前向计算方向。每条连线表示一个可训练的权重，图中省略了偏置。</figcaption>
+</figure>
+
+| 层 | 作用 | 图中对应的计算 |
+| --- | --- | --- |
+| 输入层 | 接收并传递输入特征 | 将 3 个特征组成输入向量 $x$ |
+| 隐藏层 | 组合上一层的信息，并通过非线性激活学习新的表征 | 先将 3 维输入变为 4 维表征，再变为 3 维表征 |
+| 输出层 | 将最后一个隐藏层的表征转换为任务需要的输出 | 将 3 维表征映射为 2 个输出，例如两个类别的分数 |
+
+#### （2）什么是全连接层？
+
+在**全连接层**中，本层的每个神经元都会接收上一层的所有输出。以图中的第一个隐藏层为例，每个神经元都读取 $x_1,x_2,x_3$，但各自学习一组权重和一个偏置。
+
+$$
+z_j=w_{j1}x_1+w_{j2}x_2+w_{j3}x_3+b_j,\qquad
+h_j=\sigma(z_j).
+$$
+
+其中，$z_j$ 是第 $j$ 个神经元的评分，$\sigma$ 是隐藏层使用的非线性激活函数，例如 ReLU。将 4 个神经元的计算合起来，就得到一次矩阵运算。
+
+$$
+z=Wx+b,\qquad h=\sigma(z),\qquad
+W\in\mathbb R^{4\times 3},\quad b\in\mathbb R^4.
+$$
+
+一般地，输入维度为 $d_{\mathrm{in}}$、输出维度为 $d_{\mathrm{out}}$ 的全连接层有 $d_{\mathrm{out}}d_{\mathrm{in}}$ 个权重和 $d_{\mathrm{out}}$ 个偏置。图中的第一个隐藏层因此有 $4\times3+4=16$ 个可训练参数。
+
+#### （3）深度、宽度和 hidden size
+
+- **深度（depth）**衡量网络有多少层。本节按带可训练权重的层来计数，输入层只传递数据，因此图中的网络有 **3 层**，其中 **2 层是隐藏层**。有些材料按隐藏层数量计数，比较时要先看计数口径。
+- **宽度（width）**描述一层有多少个单元。图中两个隐藏层的宽度分别为 **4 和 3**。不同隐藏层可以有不同的宽度。
+- **隐藏大小（hidden size）**是某个隐藏层输出的特征维度。在 MLP 中，它通常就等于该隐藏层的神经元数量。图中的两层可写成隐藏层大小 $\left[4,3\right]$。如果各隐藏层都用同一宽度，可以用一个 hidden size 来指定。

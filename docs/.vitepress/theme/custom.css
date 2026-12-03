@@ -609,14 +609,14 @@ body:has(.VPDoc) {
   text-align: center;
 }
 
-.vp-doc .perceptron-figure {
+.vp-doc .neural-network-figure {
   margin: 1.5rem 0;
   padding: .65rem;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
 }
 
-.perceptron-figure svg {
+.neural-network-figure svg {
   display: block;
   width: 100%;
   max-width: 640px;
@@ -624,7 +624,7 @@ body:has(.VPDoc) {
   margin: 0 auto;
 }
 
-.perceptron-figure figcaption {
+.neural-network-figure figcaption {
   color: var(--vp-c-text-2);
   font-size: .875rem;
   text-align: center;
