@@ -883,15 +883,139 @@ $$
 
 Tanh 的输出可以有正有负。对下一层的同一个神经元，$\partial\mathcal L/\partial w_i=\delta h_i$，各权重的梯度符号可以随 $h_i$ 的符号不同而变化。Tanh 在原点附近的导数也更大，梯度经过这段曲线时衰减较少。进入两端的饱和区域后，Tanh 的导数同样会迅速趋近于零。
 
-### 6. ReLU 激活函数
+### 6. ReLU 激活函数 {#relu-activation}
+
+ReLU（Rectified Linear Unit，修正线性单元）是常用的隐藏层激活函数。它保留正输入，把非正输入变为零。
+
+#### 6.1 数学表达
 
 $$
-\operatorname{ReLU}(z)=\max(0,z),\qquad
-\operatorname{ReLU}'(z)=
+\boxed{\operatorname{ReLU}(z)=\max(0,z)}
+$$
+
+$$
+\operatorname{ReLU}(z)=
 \begin{cases}
-0,&z<0,\\
-1,&z>0.
+z,&z>0,\\
+0,&z\le 0,
 \end{cases}
+\qquad
+\operatorname{ReLU}(z)\in[0,+\infty).
 $$
 
-ReLU 在正半轴的导数为 $1$，这部分梯度穿过激活函数时不会被缩小。负半轴的导数为零，若一个神经元对训练样本长期都处在负半轴，它可能一直收不到有用的梯度。$z=0$ 处不可导，实现中通常约定取 $0$。
+#### 6.2 导数
+
+ReLU 是分段线性的。正半轴是斜率为 $1$ 的直线，负半轴是斜率为 $0$ 的水平线。
+
+$$
+\boxed{\operatorname{ReLU}'(z)=
+\begin{cases}
+1,&z>0,\\
+0,&z<0.
+\end{cases}}
+$$
+
+在 $z=0$ 处，左右导数分别为 $0$ 和 $1$，所以数学导数不存在。反向传播实现可以在这里选取一个次梯度，常见的约定是取 $0$。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 660 220" role="img" aria-labelledby="relu-curves-title">
+    <title id="relu-curves-title">ReLU 函数与导数。函数在负半轴为零，正半轴斜率为一。导数在原点两侧分别为零和一，原点用空心点表示。</title>
+    <g text-anchor="middle" fill="var(--vp-c-text-1)" font-size="20">
+      <text x="163" y="27">ReLU 函数</text>
+      <text x="495" y="27">ReLU 导数</text>
+    </g>
+    <g fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.5">
+      <path d="M30 163H306 M163 47V186 M362 163H638 M495 47V186"/>
+    </g>
+    <path d="M30 163H163L294 52" fill="none" stroke="var(--vp-c-brand-1)" stroke-width="4"/>
+    <g fill="none" stroke="var(--vp-c-warning-1)" stroke-width="4">
+      <path d="M362 163H495 M495 70H638"/>
+      <circle cx="495" cy="163" r="5" fill="var(--vp-c-bg)"/>
+      <circle cx="495" cy="70" r="5" fill="var(--vp-c-bg)"/>
+    </g>
+    <g fill="var(--vp-c-text-2)" font-size="16">
+      <text x="150" y="204">0</text><text x="305" y="185">z</text>
+      <text x="480" y="204">0</text><text x="638" y="185">z</text><text x="470" y="75">1</text>
+    </g>
+  </svg>
+  <figcaption>图 10　右图的两个空心点表示数学导数在零点未定义。</figcaption>
+</figure>
+
+#### 6.3 为什么 ReLU 可以缓解梯度消失？
+
+沿用前面的标量传播分析，暂把一条路径上的权重都设为 $1$。经过 $L$ 层时，Sigmoid 每层的导数最多是 $1/4$，因此激活导数的乘积最多为 $(1/4)^L$。如果 ReLU 路径上的每个神经元都处于正半轴，激活导数的乘积为 $1^L=1$。
+
+$$
+\text{Sigmoid 的最大倍率}=\left(\frac14\right)^L,\qquad
+\text{ReLU 全部正激活时的倍率}=1.
+$$
+
+在这条正激活路径上，ReLU 的导数本身不会缩小梯度。实际网络中，权重矩阵的连乘仍然可能使梯度衰减或放大，处于负半轴的 ReLU 也会把对应的梯度置零。
+
+#### 6.4 稀疏激活
+
+ReLU 按元素作用于一层的激活前向量 $z$。负值变为精确的零，正值保留，因此同一层可以对不同输入激活不同的神经元。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 163" role="img" aria-labelledby="relu-sparsity-title">
+    <title id="relu-sparsity-title">六个输入中三个为负值，经过 ReLU 后有三个输出为零</title>
+    <g text-anchor="middle" font-size="23">
+    <text x="40" y="40" fill="var(--vp-c-text-1)">z</text>
+    <text x="40" y="135" fill="var(--vp-c-text-1)">h</text>
+    <rect x="78" y="12" width="80" height="42" rx="8" fill="var(--vp-c-danger-soft)"/>
+    <rect x="78" y="107" width="80" height="42" rx="8" fill="var(--vp-c-bg-soft)"/>
+    <path d="M118 63v33 l-5 -7 m5 7 l5 -7" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7"/>
+    <text x="118" y="40" fill="var(--vp-c-danger-1)">−2</text>
+    <text x="118" y="135" fill="var(--vp-c-text-2)">0</text>
+    <rect x="170" y="12" width="80" height="42" rx="8" fill="var(--vp-c-brand-soft)"/>
+    <rect x="170" y="107" width="80" height="42" rx="8" fill="var(--vp-c-tip-soft)"/>
+    <path d="M210 63v33 l-5 -7 m5 7 l5 -7" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7"/>
+    <text x="210" y="40" fill="var(--vp-c-brand-1)">1.5</text>
+    <text x="210" y="135" fill="var(--vp-c-tip-1)">1.5</text>
+    <rect x="262" y="12" width="80" height="42" rx="8" fill="var(--vp-c-danger-soft)"/>
+    <rect x="262" y="107" width="80" height="42" rx="8" fill="var(--vp-c-bg-soft)"/>
+    <path d="M302 63v33 l-5 -7 m5 7 l5 -7" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7"/>
+    <text x="302" y="40" fill="var(--vp-c-danger-1)">−0.8</text>
+    <text x="302" y="135" fill="var(--vp-c-text-2)">0</text>
+    <rect x="354" y="12" width="80" height="42" rx="8" fill="var(--vp-c-brand-soft)"/>
+    <rect x="354" y="107" width="80" height="42" rx="8" fill="var(--vp-c-tip-soft)"/>
+    <path d="M394 63v33 l-5 -7 m5 7 l5 -7" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7"/>
+    <text x="394" y="40" fill="var(--vp-c-brand-1)">3</text>
+    <text x="394" y="135" fill="var(--vp-c-tip-1)">3</text>
+    <rect x="446" y="12" width="80" height="42" rx="8" fill="var(--vp-c-danger-soft)"/>
+    <rect x="446" y="107" width="80" height="42" rx="8" fill="var(--vp-c-bg-soft)"/>
+    <path d="M486 63v33 l-5 -7 m5 7 l5 -7" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7"/>
+    <text x="486" y="40" fill="var(--vp-c-danger-1)">−1</text>
+    <text x="486" y="135" fill="var(--vp-c-text-2)">0</text>
+    <rect x="538" y="12" width="80" height="42" rx="8" fill="var(--vp-c-brand-soft)"/>
+    <rect x="538" y="107" width="80" height="42" rx="8" fill="var(--vp-c-tip-soft)"/>
+    <path d="M578 63v33 l-5 -7 m5 7 l5 -7" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7"/>
+    <text x="578" y="40" fill="var(--vp-c-brand-1)">0.5</text>
+    <text x="578" y="135" fill="var(--vp-c-tip-1)">0.5</text>
+    </g>
+  </svg>
+  <figcaption>图 11　6 个输出中有 3 个为零，这次前向计算的激活稀疏率为 50%。</figcaption>
+</figure>
+
+#### 6.5 Dying ReLU（神经元死亡）
+
+对一个样本，若该神经元的 $z<0$，便有 $\operatorname{ReLU}'(z)=0$。反向传播的梯度乘上这个零，该样本就无法通过这条路径给该神经元的输入权重和偏置提供任务梯度。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 170" role="img" aria-labelledby="relu-dying-title">
+    <title id="relu-dying-title">正输入的局部梯度乘以一，负输入的局部梯度乘以零</title>
+    <rect x="20" y="12" width="286" height="143" rx="12" fill="var(--vp-c-tip-soft)"/>
+    <rect x="334" y="12" width="286" height="143" rx="12" fill="var(--vp-c-danger-soft)"/>
+    <g text-anchor="middle" font-size="20">
+      <text x="163" y="45" fill="var(--vp-c-tip-1)">正半轴激活</text>
+      <text x="477" y="45" fill="var(--vp-c-danger-1)">负半轴失活</text>
+      <text x="163" y="82" fill="var(--vp-c-text-1)">z = 2，输出 = 2</text>
+      <text x="477" y="82" fill="var(--vp-c-text-1)">z = −3，输出 = 0</text>
+      <text x="163" y="123" fill="var(--vp-c-tip-1)">局部导数为 1，梯度通过</text>
+      <text x="477" y="123" fill="var(--vp-c-danger-1)">局部导数为 0，梯度截断</text>
+    </g>
+  </svg>
+  <figcaption>图 12　同一个 ReLU 神经元在不同输入下的梯度传播。</figcaption>
+</figure>
+
+对单个样本输出零是正常的稀疏激活。**当一个神经元长期对几乎所有训练样本都处于负半轴时，才会出现 Dying ReLU。** 如果上游特征或参数也没有变化把它推回正半轴，它就可能一直收不到有效的任务梯度。
