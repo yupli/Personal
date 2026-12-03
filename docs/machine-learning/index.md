@@ -18,6 +18,7 @@ pageClass: ml-notes
 - [第二节 Boosting](./ensemble-learning.md#boosting)
 - [第三节 GBDT](./ensemble-learning.md#gbdt)
 - [第四节 XGBoost](./ensemble-learning.md#xgboost-training)
+- [第五节 LightGBM](./ensemble-learning.md#lightgbm)
 
 ### [第三章 决策树](./decision-trees.md)
 
