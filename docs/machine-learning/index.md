@@ -28,3 +28,4 @@ pageClass: ml-notes
 ### [第四章 神经网络](./neural-networks.md)
 
 - [第一节 神经网络基础](./neural-networks.md#neural-network-basics)
+- [第二节 激活函数](./neural-networks.md#activation-functions)

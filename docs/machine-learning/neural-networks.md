@@ -415,3 +415,153 @@ $$
 $$
 N_{\mathrm{layer}}(k)=k^2 n_{\mathrm{in}}n_{\mathrm{out}}+k n_{\mathrm{out}}.
 $$
+
+## 第二节 激活函数 {#activation-functions}
+
+### 1. 激活函数在神经元中的位置
+
+一个标准神经元先做仿射变换，再做激活函数变换。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 230" role="img" aria-labelledby="activation-position-title">
+    <title id="activation-position-title">输入沿权重连接汇总并加上偏置，得到激活前的值，经过激活函数后输出</title>
+    <g fill="none" stroke="var(--vp-c-text-3)" stroke-width="2">
+      <path d="M78 47L234 115 M78 115H234 M78 183L234 115 M272 43V77 l-6 -8 m6 8 l6 -8"/>
+      <path d="M309 115H365 l-8 -6 m8 6 l-8 6 M499 115H553 l-8 -6 m8 6 l-8 6"/>
+    </g>
+    <g fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)" stroke-width="2">
+      <circle cx="53" cy="47" r="25"/><circle cx="53" cy="115" r="25"/><circle cx="53" cy="183" r="25"/><circle cx="272" cy="115" r="37"/>
+    </g>
+    <rect x="366" y="77" width="132" height="76" rx="12" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)" stroke-width="2"/>
+    <path d="M389 132H420L471 94" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="4"/>
+    <circle cx="584" cy="115" r="30" fill="var(--vp-c-warning-soft)" stroke="var(--vp-c-warning-1)" stroke-width="2"/>
+    <g fill="var(--vp-c-text-1)" text-anchor="middle" font-size="20">
+      <text x="53" y="54">x₁</text><text x="53" y="122">x₂</text><text x="53" y="190">x₃</text>
+      <text x="133" y="63">w₁</text><text x="133" y="105">w₂</text><text x="133" y="175">w₃</text>
+      <text x="272" y="31">偏置 b</text><text x="272" y="128" font-size="36">Σ</text>
+      <text x="335" y="105">z</text><text x="584" y="122">h</text>
+      <text x="272" y="184">仿射变换</text><text x="432" y="184">激活函数</text><text x="584" y="184">输出</text>
+    </g>
+  </svg>
+  <figcaption>图 4　仿射变换先得到 z，激活函数再把 z 转换为输出 h。图中用 ReLU 的折线表示激活函数。</figcaption>
+</figure>
+
+**第一步是仿射变换。** 将输入的各个分量乘以对应权重，求和后加上偏置，得到激活前的值 $z$。
+
+$$
+z=w^\top x+b.
+$$
+
+**第二步是激活函数变换。** 把 $z$ 传给激活函数 $\sigma$，得到神经元的输出 $h$。
+
+$$
+h=\sigma(z).
+$$
+
+隐藏层的非线性激活让多层网络可以学习非线性表征。它还有一个直接影响训练的性质，即**激活函数在当前输入处的斜率决定了梯度通过该神经元时会被怎样缩放**。
+
+### 2. 激活函数与梯度传播
+
+#### （1）单个神经元中的梯度
+
+设损失为 $\mathcal L$。已知后面传来的梯度 $\partial\mathcal L/\partial h$，用链式法则先得到激活前的梯度，再得到权重和偏置的梯度。
+
+$$
+\frac{\partial\mathcal L}{\partial z}
+=\frac{\partial\mathcal L}{\partial h}\,\sigma'(z).
+$$
+
+$$
+\nabla_w\mathcal L=\frac{\partial\mathcal L}{\partial z}\,x,\qquad
+\frac{\partial\mathcal L}{\partial b}=\frac{\partial\mathcal L}{\partial z}.
+$$
+
+梯度取决于 $\sigma$ 在本次前向计算得到的 $z$ 处的斜率。若该处的斜率接近零，传给权重和偏置的梯度也会很小。
+
+#### （2）多层网络中的梯度传播
+
+考虑一个每层只有一个神经元的三层网络，令 $h^{(0)}=x$。每层执行以下计算。
+
+$$
+z^{(\ell)}=w_\ell h^{(\ell-1)}+b_\ell,\qquad
+h^{(\ell)}=\sigma_\ell(z^{(\ell)}),\qquad \ell=1,2,3.
+$$
+
+相邻层输出之间的局部导数是 $w_\ell\sigma_\ell'(z^{(\ell)})$。计算第一层权重 $w_1$ 的梯度时，沿着输出回到第一层，最后用 $\partial z^{(1)}/\partial w_1=x$。
+
+$$
+\begin{aligned}
+\frac{\partial\mathcal L}{\partial w_1}
+={}&\frac{\partial\mathcal L}{\partial h^{(3)}}\,
+       \sigma_3'(z^{(3)})w_3 \\
+ &{}\cdot \sigma_2'(z^{(2)})w_2 \\
+ &{}\cdot \sigma_1'(z^{(1)})x.
+\end{aligned}
+$$
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 185" role="img" aria-labelledby="activation-gradient-title">
+    <title id="activation-gradient-title">前向计算从输入流向输出，反向传播每跨过一层就乘以该层的局部导数</title>
+    <g fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)">
+      <rect x="12" y="60" width="123" height="48" rx="9"/><rect x="175" y="60" width="123" height="48" rx="9"/>
+      <rect x="338" y="60" width="123" height="48" rx="9"/><rect x="501" y="60" width="123" height="48" rx="9"/>
+    </g>
+    <g fill="none" stroke="var(--vp-c-brand-1)" stroke-width="2">
+      <path d="M139 78h32 l-7 -5 m7 5 l-7 5 M302 78h32 l-7 -5 m7 5 l-7 5 M465 78h32 l-7 -5 m7 5 l-7 5"/>
+    </g>
+    <g fill="none" stroke="var(--vp-c-warning-1)" stroke-width="2">
+      <path d="M171 93h-32 l7 -5 m-7 5 l7 5 M334 93h-32 l7 -5 m-7 5 l7 5 M497 93h-32 l7 -5 m-7 5 l7 5"/>
+    </g>
+    <g text-anchor="middle" font-size="20" fill="var(--vp-c-text-1)">
+      <text x="318" y="36" fill="var(--vp-c-brand-1)">前向传播 →</text>
+      <text x="73" y="91">输入</text><text x="236" y="91">隐藏层 1</text><text x="399" y="91">隐藏层 2</text><text x="562" y="91">输出层</text>
+      <text x="155" y="137" fill="var(--vp-c-warning-1)">× w₁σ₁′</text>
+      <text x="318" y="137" fill="var(--vp-c-warning-1)">× w₂σ₂′</text>
+      <text x="481" y="137" fill="var(--vp-c-warning-1)">× w₃σ₃′</text>
+      <text x="318" y="167" fill="var(--vp-c-warning-1)">← 反向传播</text>
+    </g>
+  </svg>
+  <figcaption>图 5　反向计算相邻层输出之间的梯度时，每跨过一层就乘上该层的局部导数。</figcaption>
+</figure>
+
+为单独看激活函数的影响，暂把每层权重因子视为 $1$，并设每层激活导数均为 $0.25$。连乘因子随层数迅速变小。
+
+$$
+0.25^{10}\approx 9.54\times 10^{-7},\qquad
+0.25^{20}\approx 9.09\times 10^{-13}.
+$$
+
+梯度到达浅层时可能已经很小，使这些层的参数更新缓慢。这是**梯度消失**的一种来源。实际网络每层有多个神经元，反向传播涉及局部雅可比矩阵的连乘，梯度大小由权重、激活导数和传播方向共同决定。
+
+### 3. 常见的激活函数
+
+#### （1）Sigmoid
+
+$$
+\sigma(z)=\frac{1}{1+e^{-z}},\qquad
+\sigma'(z)=\sigma(z)\bigl(1-\sigma(z)\bigr).
+$$
+
+输出范围是 $(0,1)$，可用于二分类输出层表示正类概率。导数最大为 $1/4$，当 $z$ 的绝对值很大时，输出趋近于 $0$ 或 $1$，导数趋近于零，这称为**饱和**。
+
+#### （2）Tanh
+
+$$
+\tanh(z)=\frac{e^z-e^{-z}}{e^z+e^{-z}},\qquad
+\frac{\mathrm d}{\mathrm dz}\tanh(z)=1-\tanh^2(z).
+$$
+
+输出范围是 $(-1,1)$，且以零为中心。原点处导数为 $1$，输入绝对值较大时也会饱和。
+
+#### （3）ReLU
+
+$$
+\operatorname{ReLU}(z)=\max(0,z),\qquad
+\operatorname{ReLU}'(z)=
+\begin{cases}
+0,&z<0,\\
+1,&z>0.
+\end{cases}
+$$
+
+ReLU 在正半轴的导数为 $1$，这部分梯度穿过激活函数时不会被缩小。负半轴的导数为零，若一个神经元对训练样本长期都处在负半轴，它可能一直收不到有用的梯度。$z=0$ 处不可导，实现中通常约定取 $0$。
