@@ -1103,3 +1103,177 @@ $$
 | 额外可训练参数 | 无 | 无 | 有 |
 | 负半轴的局部梯度倍率 | $0$ | $\alpha$ | $a$ |
 | 对负输入的处理 | 输出零 | 按固定比例保留 | 按学到的比例缩放 |
+
+### 8. Swish / SiLU 激活函数 {#silu-activation}
+
+#### 8.1 数学表达
+
+SiLU（Sigmoid Linear Unit）用 Sigmoid 的输出缩放输入本身。
+
+$$
+\boxed{\operatorname{SiLU}(z)=z\,\sigma(z)=\frac{z}{1+e^{-z}}}.
+$$
+
+更一般的 Swish 引入门控系数 $\beta$。当 $\beta=1$ 时，Swish 就是 SiLU。
+
+$$
+\operatorname{Swish}_\beta(z)=z\,\sigma(\beta z).
+$$
+
+#### 8.2 软门控
+
+$$
+\operatorname{SiLU}(z)=
+\underbrace{z}_{\text{原始输入}}\times
+\underbrace{\sigma(z)}_{\text{保留比例}},
+\qquad
+0<\sigma(z)<1.
+$$
+
+输入越大，保留比例越接近 $1$。输入越负，保留比例越接近 $0$。门控系数由同一个输入决定，并随输入连续变化，因此也可以把 SiLU 看作**平滑的自门控**。
+
+#### 8.3 导数推导
+
+对 $z\,\sigma(z)$ 用乘积法则，再代入 $\sigma'(z)=\sigma(z)(1-\sigma(z))$。
+
+$$
+\begin{aligned}
+\operatorname{SiLU}'(z)
+&=\sigma(z)+z\,\sigma'(z)\\
+&=\boxed{\sigma(z)\bigl[1+z(1-\sigma(z))\bigr]}.
+\end{aligned}
+$$
+
+第一项来自输入本身的变化，第二项来自保留比例随输入变化。
+
+#### 8.4 函数形态与导数形态
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 660 219" role="img" aria-labelledby="silu-function-curve">
+    <title id="silu-function-curve">曲线在负半轴先下降后上升，最低点的函数值约为负 0.278</title>
+    <text x="60" y="20" fill="var(--vp-c-text-1)" font-size="18">SiLU 函数</text>
+    <g stroke="var(--vp-c-divider)" stroke-width="1">
+      <path d="M60 121.20H620"/>
+      <path d="M60 76.82H620"/>
+      <path d="M60 32.44H620"/>
+    </g>
+    <path d="M60 165.58H620 M340 28V180" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.3"/>
+    <g fill="var(--vp-c-text-2)" font-size="16" text-anchor="middle">
+      <text x="60.00" y="202">-6</text>
+      <text x="200.00" y="202">-3</text>
+      <text x="340.00" y="202">0</text>
+      <text x="480.00" y="202">3</text>
+      <text x="620.00" y="202">6</text>
+      <text x="642" y="202">z</text>
+    </g>
+    <g fill="var(--vp-c-text-2)" font-size="16" text-anchor="end">
+      <text x="49" y="170.58">0</text>
+      <text x="49" y="126.20">2</text>
+      <text x="49" y="81.82">4</text>
+      <text x="49" y="37.44">6</text>
+    </g>
+    <polyline points="60.0,165.91 67.0,165.95 74.0,166.00 81.0,166.05 88.0,166.12 95.0,166.18 102.0,166.26 109.0,166.35 116.0,166.45 123.0,166.55 130.0,166.67 137.0,166.81 144.0,166.95 151.0,167.12 158.0,167.29 165.0,167.49 172.0,167.70 179.0,167.93 186.0,168.18 193.0,168.45 200.0,168.73 207.0,169.03 214.0,169.35 221.0,169.67 228.0,170.01 235.0,170.34 242.0,170.66 249.0,170.97 256.0,171.24 263.0,171.48 270.0,171.65 277.0,171.74 284.0,171.74 291.0,171.62 298.0,171.35 305.0,170.92 312.0,170.29 319.0,169.46 326.0,168.41 333.0,167.12 340.0,165.58 347.0,163.79 354.0,161.75 361.0,159.48 368.0,156.98 375.0,154.27 382.0,151.38 389.0,148.32 396.0,145.11 403.0,141.79 410.0,138.36 417.0,134.86 424.0,131.30 431.0,127.70 438.0,124.06 445.0,120.41 452.0,116.75 459.0,113.09 466.0,109.44 473.0,105.79 480.0,102.16 487.0,98.55 494.0,94.96 501.0,91.38 508.0,87.82 515.0,84.28 522.0,80.75 529.0,77.25 536.0,73.76 543.0,70.28 550.0,66.82 557.0,63.37 564.0,59.94 571.0,56.51 578.0,53.09 585.0,49.69 592.0,46.29 599.0,42.90 606.0,39.52 613.0,36.14 620.0,32.77" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M201 133L280.34 171.76" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="1.4"/>
+    <circle cx="280.34" cy="171.76" r="4.5" fill="var(--vp-c-tip-1)"/>
+    <text x="96" y="126" fill="var(--vp-c-tip-1)" font-size="18">最小值约 −0.278</text>
+  </svg>
+  <svg viewBox="0 0 660 219" role="img" aria-labelledby="silu-derivative-curve">
+    <title id="silu-derivative-curve">导数在部分负输入区间为负，在部分正输入区间大于一</title>
+    <text x="60" y="20" fill="var(--vp-c-text-1)" font-size="18">SiLU 导数</text>
+    <g stroke="var(--vp-c-divider)" stroke-width="1">
+      <path d="M60 102.90H620"/>
+      <path d="M60 47.83H620"/>
+    </g>
+    <path d="M60 157.97H620 M340 28V180" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.3"/>
+    <g fill="var(--vp-c-text-2)" font-size="16" text-anchor="middle">
+      <text x="60.00" y="202">-6</text>
+      <text x="200.00" y="202">-3</text>
+      <text x="340.00" y="202">0</text>
+      <text x="480.00" y="202">3</text>
+      <text x="620.00" y="202">6</text>
+      <text x="642" y="202">z</text>
+    </g>
+    <g fill="var(--vp-c-text-2)" font-size="16" text-anchor="end">
+      <text x="49" y="162.97">0</text>
+      <text x="49" y="107.90">0.5</text>
+      <text x="49" y="52.83">1</text>
+    </g>
+    <polyline points="60.0,159.33 67.0,159.50 74.0,159.69 81.0,159.90 88.0,160.14 95.0,160.40 102.0,160.69 109.0,161.00 116.0,161.35 123.0,161.73 130.0,162.15 137.0,162.59 144.0,163.08 151.0,163.59 158.0,164.14 165.0,164.71 172.0,165.31 179.0,165.91 186.0,166.52 193.0,167.12 200.0,167.68 207.0,168.17 214.0,168.58 221.0,168.86 228.0,168.97 235.0,168.85 242.0,168.44 249.0,167.67 256.0,166.48 263.0,164.79 270.0,162.52 277.0,159.61 284.0,155.99 291.0,151.63 298.0,146.50 305.0,140.63 312.0,134.06 319.0,126.87 326.0,119.18 333.0,111.13 340.0,102.90 347.0,94.67 354.0,86.62 361.0,78.93 368.0,71.74 375.0,65.16 382.0,59.29 389.0,54.17 396.0,49.81 403.0,46.19 410.0,43.28 417.0,41.01 424.0,39.32 431.0,38.13 438.0,37.36 445.0,36.95 452.0,36.83 459.0,36.93 466.0,37.21 473.0,37.62 480.0,38.12 487.0,38.68 494.0,39.27 501.0,39.88 508.0,40.49 515.0,41.08 522.0,41.66 529.0,42.20 536.0,42.72 543.0,43.20 550.0,43.65 557.0,44.06 564.0,44.44 571.0,44.79 578.0,45.11 585.0,45.40 592.0,45.66 599.0,45.89 606.0,46.11 613.0,46.30 620.0,46.47" fill="none" stroke="var(--vp-c-warning-1)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  </svg>
+  <figcaption>图 14　SiLU 的函数值与导数。两图使用相同的横轴范围。</figcaption>
+</figure>
+
+SiLU 在整个实数域上平滑可导。它在负半轴先降后升，最小值约为 $-0.278$，出现在 $z\approx-1.278$，因此整体是非单调的。部分正输入对应的导数略大于 $1$。
+
+#### 8.5 对输出与梯度的影响
+
+SiLU 为有限的负输入保留负输出。整个负半轴中，导数只在最低点处为零，但当输入非常负时仍会趋近于零。正输入很大时，输出接近 $z$，导数接近 $1$，因此输出在正半轴没有饱和上限。与只需比较的 ReLU 相比，SiLU 还要计算 Sigmoid 和乘积。
+
+### 9. GELU 激活函数 {#gelu-activation}
+
+#### 9.1 数学表达
+
+GELU（Gaussian Error Linear Unit，高斯误差线性单元）用标准正态分布的累积分布函数 $\Phi$ 对输入加权。
+
+$$
+\boxed{\operatorname{GELU}(z)=z\,\Phi(z)},\qquad
+\Phi(z)=\frac{1}{\sqrt{2\pi}}\int_{-\infty}^{z}e^{-t^2/2}\,\mathrm dt.
+$$
+
+#### 9.2 从概率角度理解 GELU
+
+给定输入 $z$，设 $Z\sim\mathcal N(0,1)$。想象用 $Z$ 作为一个随机阈值，当 $Z\le z$ 时保留整个输入，其余情况输出零。保留输入的概率就是 $\Phi(z)$。
+
+$$
+\Phi(z)=\Pr(Z\le z),\qquad
+\mathbb E_Z\!\left[z\,\mathbf{1}_{\{Z\le z\}}\right]=z\,\Phi(z).
+$$
+
+GELU 直接计算这个期望值。越大的输入对应越高的保留比例，在 $z=0$ 处门控系数为 $1/2$。
+
+#### 9.3 导数推导
+
+累积分布函数 $\Phi$ 的导数是标准正态概率密度 $\phi$。对 $z\,\Phi(z)$ 使用乘积法则，得到
+
+$$
+\phi(z)=\frac{1}{\sqrt{2\pi}}e^{-z^2/2},\qquad
+\boxed{\operatorname{GELU}'(z)=\Phi(z)+z\,\phi(z)}.
+$$
+
+#### 9.4 常用近似计算
+
+精确形式也可以通过误差函数计算。常见的 Tanh 近似为
+
+$$
+\begin{aligned}
+u&=\sqrt{\frac{2}{\pi}}\left(z+0.044715z^3\right),\\
+\operatorname{GELU}(z)&\approx\frac{z}{2}\bigl[1+\tanh(u)\bigr].
+\end{aligned}
+$$
+
+另一种较简洁的近似采用 Sigmoid 门控。它的形式就是 $\beta=1.702$ 的 Swish。
+
+$$
+\operatorname{GELU}(z)\approx z\,\sigma(1.702z).
+$$
+
+#### 9.5 GELU、SiLU 与 ReLU 的对比
+
+三种激活都可以写成**输入乘以门控系数**。ReLU 的系数只取 $0$ 或 $1$，SiLU 和 GELU 的系数随输入连续变化。
+
+$$
+\begin{aligned}
+\operatorname{ReLU}(z)&=z\,\mathbf{1}_{\{z>0\}},\\
+\operatorname{SiLU}(z)&=z\,\sigma(z),\\
+\operatorname{GELU}(z)&=z\,\Phi(z).
+\end{aligned}
+$$
+
+| 激活函数 | 门控函数 | 门控方式 |
+| --- | --- | --- |
+| ReLU | 阶跃函数 | 硬门控 |
+| SiLU | Sigmoid | 平滑软门控 |
+| GELU | 标准正态分布的 CDF | 平滑软门控 |
+
+GELU 用于 BERT、GPT-2 和 ViT 等 Transformer 架构。实际效果取决于网络结构、训练设置和任务。
