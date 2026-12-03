@@ -186,6 +186,7 @@ export default defineConfig({
         { text: "机器学习", link: "/machine-learning/" },
         { text: "第一章 模型评估与选择", link: "/machine-learning/model-evaluation-and-selection" },
         { text: "第二章 集成学习", link: "/machine-learning/ensemble-learning" },
+        { text: "第三章 决策树", link: "/machine-learning/decision-trees" },
       ],
     },
 

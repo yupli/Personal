@@ -16,3 +16,8 @@ pageClass: ml-notes
 
 - [第一节 个体集成](./ensemble-learning.md#individual-learners-and-ensembles)
 - [第二节 Boosting](./ensemble-learning.md#boosting)
+
+### [第三章 决策树](./decision-trees.md)
+
+- [第一节 CART 回归树](./decision-trees.md#cart-regression)
+- [第二节 CART 分类树](./decision-trees.md#cart-classification)
