@@ -724,9 +724,22 @@ body:has(.VPDoc) {
   font-weight: 600;
 }
 
+.boosting-standard-steps {
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+}
+
+.vp-doc .boosting-standard-steps :is(h3, h4, h5, strong) {
+  font-weight: 700;
+}
+
 @media (max-width: 480px) {
   .ml-notes .vp-doc :is(th, td) {
     padding-inline: 0.4rem;
+  }
+
+  .boosting-standard .vp-doc mjx-container[display="true"] > svg {
+    max-inline-size: 100%;
+    height: auto;
   }
 }
 
