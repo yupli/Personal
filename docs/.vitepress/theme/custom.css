@@ -579,6 +579,36 @@ body:has(.VPDoc) {
   scroll-margin-top: calc(var(--vp-nav-height) + 64px);
 }
 
+.vp-doc .lgbm-diagram {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+.lgbm-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  margin: .35rem 0;
+  text-align: center;
+}
+
+.lgbm-flow > span {
+  padding: .45rem .7rem;
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+}
+
+.lgbm-diagram figcaption {
+  margin-top: .75rem;
+  color: var(--vp-c-text-2);
+  font-size: .875rem;
+  text-align: center;
+}
+
 .boosting-flow {
   display: grid;
   gap: 0.75rem;
