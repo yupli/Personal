@@ -1277,3 +1277,122 @@ $$
 | GELU | 标准正态分布的 CDF | 平滑软门控 |
 
 GELU 用于 BERT、GPT-2 和 ViT 等 Transformer 架构。实际效果取决于网络结构、训练设置和任务。
+
+### 10. 门控激活 GLU 与 SwiGLU {#glu-and-swiglu}
+
+#### 10.1 GLU（Gated Linear Unit）
+
+传统 MLP 的隐藏层先计算一次仿射变换，再应用激活函数 $h=\sigma(Wx+b)$。GLU 对同一个输入 $x$ 使用两组独立的参数，分别得到信息向量 $u$ 和门控向量 $g$。
+
+$$
+u=W_u x+b_u,\qquad g=\sigma(W_g x+b_g).
+$$
+
+$$
+\boxed{h=u\odot g}.
+$$
+
+其中，$\odot$ 表示逐元素相乘，两条分支输出的维度相同。经典 GLU 使用 Sigmoid 生成 $g$，所以每个 $g_i$ 都可以解释为对应信息分量 $u_i$ 的保留比例。SiLU 中同一个数既是被缩放的输入，也用于计算比例。GLU 则分别学习两条投影。
+
+#### 10.2 SwiGLU
+
+SwiGLU 将门控分支的 Sigmoid 换成 Swish，下面用 $\beta=1$ 的 SiLU，并采用无偏置形式。
+
+$$
+\boxed{h=(W_u x)\odot\operatorname{SiLU}(W_g x)}.
+$$
+
+两个投影都将输入映射到相同的隐藏维度。相乘后的 $h$ 再通过 $W_d$ 投影为 FFN 的输出。
+
+$$
+\boxed{y=W_d\!\left[(W_u x)\odot\operatorname{SiLU}(W_g x)\right]}.
+$$
+
+这里的 SiLU 门控值可以为负，也可以大于 $1$，因此乘法既可以缩小某些分量，也可以放大或改变其符号。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 660 447" role="img" aria-labelledby="swiglu-ffn-diagram-title">
+    <title id="swiglu-ffn-diagram-title">传统 FFN 先投影、激活，再投影输出。SwiGLU FFN 将输入投影到两条分支，对门控分支应用 SiLU，再与信息分支逐元素相乘后投影输出。</title>
+    <path d="M294 42V429" stroke="var(--vp-c-divider)"/>
+    <g fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.7">
+      <path d="M150 103V131 M150 173V201 M150 243V317 M150 359V387"/>
+      <path d="M487 103V116 H406V131 M487 116H574V131 M406 173V201 M406 243V279H466 M574 173V279H508 M487 300V317 M487 359V387"/>
+    </g>
+    <g fill="var(--vp-c-text-1)" text-anchor="middle" font-size="19">
+      <text x="150" y="29" font-weight="650">传统 FFN</text>
+      <text x="487" y="29" font-weight="650">SwiGLU FFN</text>
+    <rect x="55" y="61" width="190" height="42" rx="9" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="150" y="88">输入 x</text>
+    <rect x="55" y="131" width="190" height="42" rx="9" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-divider)"/>
+    <text x="150" y="158">投影 W₁</text>
+    <rect x="55" y="201" width="190" height="42" rx="9" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="150" y="228">激活函数</text>
+    <rect x="55" y="317" width="190" height="42" rx="9" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-divider)"/>
+    <text x="150" y="344">输出投影 W₂</text>
+    <rect x="55" y="387" width="190" height="42" rx="9" fill="var(--vp-c-warning-soft)" stroke="var(--vp-c-warning-1)"/>
+    <text x="150" y="414">输出 y</text>
+    <rect x="412" y="61" width="150" height="42" rx="9" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="487" y="88">输入 x</text>
+    <rect x="340" y="131" width="132" height="42" rx="9" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-divider)"/>
+    <text x="406" y="158">门控 Wg</text>
+    <rect x="508" y="131" width="132" height="42" rx="9" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-divider)"/>
+    <text x="574" y="158">信息 Wu</text>
+    <rect x="340" y="201" width="132" height="42" rx="9" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="406" y="228">SiLU</text>
+    <rect x="412" y="317" width="150" height="42" rx="9" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-divider)"/>
+    <text x="487" y="344">输出投影 Wd</text>
+    <rect x="412" y="387" width="150" height="42" rx="9" fill="var(--vp-c-warning-soft)" stroke="var(--vp-c-warning-1)"/>
+    <text x="487" y="414">输出 y</text>
+      <circle cx="487" cy="279" r="21" fill="var(--vp-c-warning-soft)" stroke="var(--vp-c-warning-1)"/>
+      <text x="487" y="287" font-size="26">⊙</text>
+    </g>
+  </svg>
+  <figcaption>图 15　传统 FFN 在一条分支上计算激活。SwiGLU FFN 将两条分支的结果逐元素相乘，再做输出投影。</figcaption>
+</figure>
+
+### 11. Softmax 激活函数 {#softmax-activation}
+
+#### 11.1 数学表达
+
+Softmax 把整个分数向量映射为概率向量。设网络输出 $C$ 个类别分数，记为 $\boldsymbol z=(z_1,\ldots,z_C)^\top$。这些归一化前的分数称为 logits。
+
+$$
+\boxed{p_i=\operatorname{Softmax}(\boldsymbol z)_i
+=\frac{e^{z_i}}{\sum_{j=1}^{C}e^{z_j}}}.
+$$
+
+当 $C\ge 2$ 且 logits 都是有限值时，$0<p_i<1$，并且 $\sum_{i=1}^{C}p_i=1$。每个输出共用同一个分母，因此一个 logit 的改变会影响整组概率。在多分类中，$p_i$ 表示第 $i$ 类的预测概率。在 Attention 中，同样的归一化可用于把一组注意力分数转换成权重。
+
+#### 11.2 Softmax 与 Sigmoid 的联系
+
+当只有两个类别时，分子和分母同除以 $e^{z_1}$，第一类概率可以改写为
+
+$$
+p_1=\frac{e^{z_1}}{e^{z_1}+e^{z_2}}
+=\frac{1}{1+e^{z_2-z_1}}
+=\sigma(z_1-z_2).
+$$
+
+因此，二分类 Softmax 等价于对两个 logit 的**差**做 Sigmoid 变换，第二类概率为 $1-p_1$。
+
+#### 11.3 具有温度系数的 Softmax {#temperature-softmax}
+
+在取指数前，将所有 logits 同时除以一个正数 $T$。这个 $T$ 称为**温度系数**。
+
+$$
+\boxed{p_i(T)=\operatorname{Softmax}(\boldsymbol z/T)_i
+=\frac{\exp(z_i/T)}{\sum_{j=1}^{C}\exp(z_j/T)}},
+\qquad T>0.
+$$
+
+温度控制概率分布的集中程度。比较任意两个类别时，相同的归一化分母可以约去。
+
+$$
+\frac{p_i(T)}{p_j(T)}=\exp\!\left(\frac{z_i-z_j}{T}\right).
+$$
+
+- **$T=1$** 时就是普通 Softmax。
+- **$0<T<1$** 时，logit 的差距被放大，概率更集中在分数较高的类别上。若最高分唯一，$T\to 0^+$ 时该类别的概率趋近于 $1$。若最高分并列，概率在并列的最高分类别间均分。
+- **$T>1$** 时，logit 的差距被缩小，概率更平坦。$T\to+\infty$ 时，各类别概率都趋近于 $1/C$。
+
+只要 $T>0$，概率排序就与原始 logit 排序一致。因此，取最大概率类别时预测类别保持一致。按概率采样时，温度会改变各类别被抽中的机会。
