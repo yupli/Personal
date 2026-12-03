@@ -48,7 +48,7 @@ pageClass: ml-notes boosting-standard
         <li>
           <strong>GBDT</strong> <small>以决策树为基学习器</small>
           <ul class="boosting-map__children">
-            <li id="xgboost">XGBoost</li>
+            <li id="xgboost"><a href="#xgboost-training">XGBoost</a></li>
             <li id="lightgbm">LightGBM</li>
             <li>CatBoost</li>
           </ul>
@@ -327,5 +327,89 @@ $$
 整棵树的损失是 $\sum_{j=1}^{J_m} Q_j(\gamma_{jm})$。改动一个叶子的修正量只会影响对应的那一项，因此可以独立求出每片叶子的最优修正量。左叶和右叶可以分别取 $-2$ 和 $+3$，无需保持初始输出的比例。最后，所有叶子的修正量统一乘以学习率 $\eta$。
 
 [拓展阅读 · 用回归树手算两轮 GBDT](./boosting-worked-examples.md#gradient-boosting-example)
+
+</div>
+
+## 第四节 XGBoost {#xgboost-training}
+
+<div class="boosting-standard-steps">
+
+### XGBoost 的完整训练流程
+
+XGBoost 延续了 GBDT 逐轮加树、逐叶修正预测的思路。下面讨论标量预测、使用 L2 叶权重惩罚的情形。**每轮先用损失的一阶、二阶导数构造带正则项的近似目标，再用这个目标决定怎样分裂、叶子输出多少。**
+
+#### Step 1. 初始化集成模型
+
+选一个常数，使整个训练集的初始损失最小。例如，平方损失下取训练标签的均值。
+
+$$
+F_0(x)=\operatorname*{arg\,min}_{c}\sum_{i=1}^{N}L(y_i,c).
+$$
+
+#### Step 2. 计算一阶导数和二阶导数
+
+第 $t$ 轮开始时，先固定已有集成。对样本 $i$，记当前预测分数为 $s_i=F_{t-1}(x_i)$。
+
+$$
+\begin{aligned}
+g_i&=\left.\frac{\partial L(y_i,s)}{\partial s}\right|_{s=s_i},\\
+h_i&=\left.\frac{\partial^2 L(y_i,s)}{\partial s^2}\right|_{s=s_i}.
+\end{aligned}
+$$
+
+$g_i$ 表示当前损失随预测分数变化的方向，$h_i$ 表示曲率。例如，若 $L(y,s)=\tfrac12(y-s)^2$，就有 $g_i=s_i-y_i$、$h_i=1$。这一轮建树时使用这组导数，加入新树后才重新计算。
+
+#### Step 3. 构建本轮近似目标函数
+
+若新树给样本 $i$ 增加修正量 $u$，对它的损失变化做二阶近似，得到 $g_i u+\tfrac12h_i u^2$。同一个叶子的样本共享输出 $w_j$。把落入第 $j$ 个叶区域 $R_{jt}$ 的样本的 $g_i$ 和 $h_i$ 分别相加，记为 $G_j$ 和 $H_j$。
+
+去掉与新树无关的常数项后，本轮目标为
+
+$$
+\widetilde{\mathrm{Obj}}^{(t)}
+=\sum_{j=1}^{J}\!\left[G_jw_j+\tfrac12(H_j+\lambda)w_j^2\right]+\gamma J.
+$$
+
+其中 $J$ 是新树的叶节点数。$\lambda$ 抑制过大的叶子输出，$\gamma$ 是每个叶节点的复杂度惩罚。
+
+#### Step 4. 构建回归树的分裂结构
+
+对候选特征和阈值，分别汇总左右子节点的梯度与二阶导数。对任一节点 $A$，定义 $S(A)=G_A^2/(H_A+\lambda)$。把各节点的最优叶输出代回近似目标，就可以比较分裂前后目标值下降了多少。
+
+$$
+\mathrm{Gain}=\tfrac12\bigl[S(L)+S(R)-S(P)\bigr]-\gamma.
+$$
+
+这里 $P$ 是父节点，$L$、$R$ 是左右子节点。分裂后多了一个叶子，所以扣除一次 $\gamma$。选择满足约束且净增益最大的正增益分裂，继续长树，直到达到深度限制或没有符合条件的切分。
+
+#### Step 5. 确定各叶节点的输出值
+
+树结构确定后，每个叶子的目标都是一个关于 $w_j$ 的二次函数。令导数 $G_j+(H_j+\lambda)w_j$ 为零，得到叶节点的最优输出。
+
+$$
+w_j^*=-\frac{G_j}{H_j+\lambda}.
+$$
+
+同一叶的样本得到相同的修正。用指示函数写出本轮新树。
+
+$$
+f_t(x)=\sum_{j=1}^{J}w_j^*\,\mathbf{1}(x\in R_{jt}).
+$$
+
+#### Step 6. 更新集成模型
+
+把新树的输出乘以学习率 $\eta$，再加到已有预测上。例如，样本所在的叶子输出 $-2$，若 $\eta=0.1$，这一轮的预测分数就减少 $0.2$。
+
+$$
+F_t(x)=F_{t-1}(x)+\eta f_t(x).
+$$
+
+#### Step 7. 重复迭代
+
+用更新后的集成重新计算导数，重复 Step 2–6，直到达到预设轮数或满足提前停止条件。若最终保留 $T$ 棵树，集成模型为
+
+$$
+\boxed{F_T(x)=F_0(x)+\eta\sum_{t=1}^{T}f_t(x)}.
+$$
 
 </div>
