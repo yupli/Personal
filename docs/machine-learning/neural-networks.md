@@ -1019,3 +1019,87 @@ ReLU 按元素作用于一层的激活前向量 $z$。负值变为精确的零�
 </figure>
 
 对单个样本输出零是正常的稀疏激活。**当一个神经元长期对几乎所有训练样本都处于负半轴时，才会出现 Dying ReLU。** 如果上游特征或参数也没有变化把它推回正半轴，它就可能一直收不到有效的任务梯度。
+
+### 7. Leaky ReLU 与 PReLU {#leaky-relu-and-prelu}
+
+ReLU 在负半轴的导数为零，反向梯度在这里会被截断。Leaky ReLU 和 PReLU 都给负半轴保留一段有斜率的直线。前者固定斜率，后者通过训练学习斜率。
+
+#### 7.1 Leaky ReLU 的数学表达
+
+设 $\alpha$ 为预先设定的负半轴斜率，通常取 $0<\alpha<1$。
+
+$$
+\boxed{f(z)=
+\begin{cases}
+z,&z\ge 0,\\
+\alpha z,&z<0.
+\end{cases}}
+$$
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 236" role="img" aria-labelledby="leaky-relu-curve-title">
+    <title id="leaky-relu-curve-title">ReLU 与 Leaky ReLU 在正半轴重合，负半轴上 ReLU 水平，Leaky ReLU 保留斜率</title>
+    <path d="M45 147H605 M320 24V211" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.4"/>
+    <path d="M55 147H320" fill="none" stroke="var(--vp-c-brand-1)" stroke-width="3" stroke-dasharray="6 4"/>
+    <path d="M55 181L320 147" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="3"/>
+    <path d="M320 147L590 32" fill="none" stroke="var(--vp-c-text-1)" stroke-width="3"/>
+    <g font-size="18" fill="var(--vp-c-text-2)">
+      <text x="610" y="139">z</text><text x="331" y="29">f(z)</text><text x="329" y="169">0</text>
+      <text x="73" y="133" fill="var(--vp-c-brand-1)">ReLU</text>
+      <text x="73" y="208" fill="var(--vp-c-tip-1)">Leaky ReLU</text>
+      <text x="434" y="101">两者重合</text>
+    </g>
+  </svg>
+  <figcaption>图 13　两者在正半轴都原样传递输入，Leaky ReLU 在负半轴保留斜率。</figcaption>
+</figure>
+
+#### 7.2 导数与梯度传播
+
+$$
+\boxed{f'(z)=
+\begin{cases}
+1,&z>0,\\
+\alpha,&z<0.
+\end{cases}}
+$$
+
+当 $\alpha\ne 1$ 时，零点的左右导数不同，数学导数不存在。反向传播经过负半轴时，传来的梯度会乘以 $\alpha$。因此，只要传来的梯度非零，这一步仍能向前面的参数传递梯度。多次经过负半轴时，小斜率连乘仍可能让梯度明显衰减。
+
+#### 7.3 PReLU（Parametric ReLU）
+
+PReLU 使用同样的分段函数，把负半轴的斜率 $a$ 作为可训练参数。可以让多个单元共享一个斜率，也可以为不同单元或通道学习不同斜率。
+
+$$
+\boxed{f(z;a)=
+\begin{cases}
+z,&z\ge 0,\\
+az,&z<0.
+\end{cases}}
+$$
+
+正半轴的输出与 $a$ 无关，所以它对斜率的梯度贡献为零。负半轴的输出是 $az$，对斜率求导得到 $z$。设 $h=f(z;a)$，则单个激活值对 $a$ 的梯度贡献为
+
+$$
+\frac{\partial\mathcal L}{\partial a}
+=\frac{\partial\mathcal L}{\partial h}\,
+\begin{cases}
+0,&z\ge 0,\\
+z,&z<0.
+\end{cases}
+$$
+
+同一个 $a$ 被多处使用时，将各处的梯度贡献按链式法则汇总，再和网络中的权重、偏置一起更新。用梯度下降时，更新为
+
+$$
+a_{\mathrm{new}}=a_{\mathrm{old}}-\eta\frac{\partial\mathcal L}{\partial a}.
+$$
+
+#### 7.4 ReLU、Leaky ReLU 与 PReLU 对比
+
+| 对比 | ReLU | Leaky ReLU | PReLU |
+| --- | --- | --- | --- |
+| 正半轴斜率 | $1$ | $1$ | $1$ |
+| 负半轴斜率 | $0$ | 固定的 $\alpha$ | 可学习的 $a$ |
+| 额外可训练参数 | 无 | 无 | 有 |
+| 负半轴的局部梯度倍率 | $0$ | $\alpha$ | $a$ |
+| 对负输入的处理 | 输出零 | 按固定比例保留 | 按学到的比例缩放 |
