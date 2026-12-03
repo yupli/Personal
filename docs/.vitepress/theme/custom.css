@@ -724,9 +724,28 @@ body:has(.VPDoc) {
   font-weight: 600;
 }
 
-.boosting-standard-steps,
-.cart-lesson .vp-doc {
-  font-family: system-ui, "Microsoft YaHei", sans-serif;
+.technical-reading .vp-doc {
+  --doc-prose-lh: 1.8;
+  --doc-prose-p-gap: 0.95em;
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+
+.technical-reading .vp-doc p {
+  text-align: start;
+}
+
+.technical-reading .vp-doc :is(h1, h2, h3, h4, h5, strong) {
+  font-weight: 650;
+  letter-spacing: normal;
+}
+
+.technical-reading .vp-doc mjx-container[display="true"] {
+  margin-block: 1.25rem;
+  color: var(--vp-c-text-1);
+}
+
+.technical-reading .vp-doc :is(th, td) {
+  font-variant-numeric: tabular-nums;
 }
 
 .vp-doc .boosting-standard-steps :is(h3, h4, h5, strong),

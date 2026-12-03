@@ -20,6 +20,9 @@ export default defineConfig({
   buildEnd: ({ outDir }) => writeSearchIndex(outDir),
 
   transformPageData({ relativePath, frontmatter }) {
+    if (/^(?:machine-learning|or-opt)\//.test(relativePath)) {
+      frontmatter.pageClass = [frontmatter.pageClass, "technical-reading"].filter(Boolean).join(" ");
+    }
     if (relativePath.startsWith("reinforcement-learning/")) {
       frontmatter.outline ??= 2;
     }
