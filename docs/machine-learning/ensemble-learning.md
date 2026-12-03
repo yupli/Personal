@@ -237,3 +237,100 @@ $$
 - **Gradient Boosting** 每轮重新计算负梯度作为拟合目标，再把新学习器的修正量加到已有预测上。
 
 [拓展阅读 · AdaBoost 与 Gradient Boosting 的逐轮算例](./boosting-worked-examples.md)
+
+## 第三节 GBDT {#gbdt}
+
+<div class="boosting-standard-steps">
+
+### 1. GBDT 的核心思想
+
+GBDT（Gradient Boosting Decision Tree）的核心思想是**每轮训练一棵 CART 回归树来拟合当前集成模型的负梯度，再把这棵树给出的修正量加到已有预测上。**
+
+[单棵 CART 回归树](./decision-trees.md#cart-regression)直接拟合训练目标。GBDT 中每棵新树拟合的是本轮计算出的负梯度，下一轮会根据更新后的集成重新计算。
+
+### 2. GBDT 的训练流程
+
+给定训练数据集 $D=\{(x_i,y_i)\}_{i=1}^N$、单个样本的损失函数 $L(y,F)$ 和学习率 $\eta$。
+
+#### Step 1. 初始化集成模型
+
+选一个常数，让所有训练样本的总损失最小。平方损失回归中，这个常数就是目标值的均值。
+
+$$
+F_0(x)=\operatorname*{arg\,min}_{c}\sum_{i=1}^{N}L(y_i,c).
+$$
+
+#### Step 2. 计算当前集成模型的负梯度
+
+第 $m$ 轮使用已有的整个集成 $F_{m-1}$，给每个样本计算这一轮的拟合目标 $r_{im}$。
+
+$$
+r_{im}=-\left[\frac{\partial L(y_i,F)}{\partial F}\right]_{F=F_{m-1}(x_i)}.
+$$
+
+对平方损失 $L(y,F)=\tfrac12(y-F)^2$，负梯度就是残差。
+
+$$
+r_{im}=y_i-F_{m-1}(x_i).
+$$
+
+#### Step 3. 用 CART 回归树拟合负梯度
+
+用 $\{(x_i,r_{im})\}_{i=1}^{N}$ 训练一棵 CART 回归树。每次切分比较左右子节点内拟合负梯度的总平方误差。训练完成后，第 $m$ 棵树把特征空间划分成 $J_m$ 个叶区域 $R_{1m},\ldots,R_{J_m m}$。
+
+#### Step 4. 确定各叶节点的输出
+
+树的结构已经确定。对第 $j$ 个叶区域，找一个修正量 $\gamma_{jm}$，加到该叶所有样本的当前预测上，使**原损失**尽可能小。
+
+$$
+\gamma_{jm}=\operatorname*{arg\,min}_{\gamma}
+\sum_{x_i\in R_{jm}}L\bigl(y_i,F_{m-1}(x_i)+\gamma\bigr).
+$$
+
+平方损失下，最优修正量正好是叶内残差的均值。其他损失可按叶单独优化，因此训练树时拟合的叶值和最终用于更新的叶值可以不同。
+
+#### Step 5. 更新集成模型
+
+若样本 $x$ 落入叶区域 $R_{jm}$，就把该叶的修正量乘以学习率 $\eta$，再加到原预测上。
+
+$$
+F_m(x)=F_{m-1}(x)+\eta\gamma_{jm},\qquad x\in R_{jm}.
+$$
+
+用更新后的 $F_m$ 进入下一轮，重复 Step 2–5，直至达到停止条件。
+
+#### Step 6. 输出最终预测
+
+设 $h_m(x)$ 是第 $m$ 棵树对样本 $x$ 给出的叶修正量，则最终集成模型为
+
+$$
+\boxed{F_M(x)=F_0(x)+\eta\sum_{m=1}^{M}h_m(x)}.
+$$
+
+回归时，$F_M(x)$ 可直接作为预测值。以使用对数损失的二分类为例，$F(x)$ 是原始分数，正类概率为 $p(x)=1/(1+e^{-F(x)})$。当真实标签 $y_i\in\{0,1\}$ 时，本轮负梯度为 $y_i-p_{m-1}(x_i)$。这个目标是连续数值，所以**分类任务中的基学习器仍是回归树**。最后把集成分数转成概率，再按阈值输出类别。
+
+### 3. 整体流程
+
+<figure class="training-flow" aria-label="GBDT 整体流程">
+  <ol>
+    <li>输入训练数据集，初始化集成模型 F₀</li>
+    <li>根据当前集成计算各样本的负梯度</li>
+    <li>训练 CART 回归树拟合负梯度</li>
+    <li>确定各叶节点的修正量</li>
+    <li>乘以学习率，加到当前预测上</li>
+    <li>是否满足停止条件？</li>
+  </ol>
+  <div class="training-flow__branches">
+    <div><span>否</span><div><span aria-hidden="true">↻</span> 重新计算负梯度</div></div>
+    <div><span>是</span><div>输出最终集成模型</div></div>
+  </div>
+</figure>
+
+### 4. 核心要点
+
+1. **每棵树学什么？** 从整个当前集成计算得到的负梯度。平方损失下就是残差。
+2. **每棵树怎么加入模型？** 确定样本落在哪个叶节点，把该叶的修正量乘以学习率，再加到已有预测上。
+
+[拓展阅读 · 用回归树手算两轮 GBDT](./boosting-worked-examples.md#gradient-boosting-example)
+
+</div>

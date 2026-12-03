@@ -734,7 +734,7 @@ body:has(.VPDoc) {
   font-weight: 700;
 }
 
-.cart-flow {
+.training-flow {
   padding: 1rem;
   border: 1px solid var(--vp-c-border);
   border-radius: 12px;
@@ -742,31 +742,31 @@ body:has(.VPDoc) {
   text-align: center;
 }
 
-.vp-doc .cart-flow ol {
+.vp-doc .training-flow ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.vp-doc .cart-flow li,
-.cart-flow__branches > div > div {
+.vp-doc .training-flow li,
+.training-flow__branches > div > div {
   padding: 0.65rem;
   border: 1px solid var(--vp-c-border);
   border-radius: 8px;
   background: var(--vp-c-bg-elv);
 }
 
-.vp-doc .cart-flow li:first-child {
+.vp-doc .training-flow li:first-child {
   border-color: transparent;
   background: transparent;
 }
 
-.vp-doc .cart-flow li + li {
+.vp-doc .training-flow li + li {
   position: relative;
   margin-top: 1.7rem;
 }
 
-.cart-flow li + li::before {
+.training-flow li + li::before {
   content: "↓";
   position: absolute;
   inset: -1.7rem 0 auto;
@@ -774,14 +774,14 @@ body:has(.VPDoc) {
   line-height: 1.7rem;
 }
 
-.cart-flow__branches {
+.training-flow__branches {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
   margin-top: 0.65rem;
 }
 
-.cart-flow__branches > div > span::after {
+.training-flow__branches > div > span::after {
   content: "↓";
   display: block;
   margin-bottom: 0.2rem;

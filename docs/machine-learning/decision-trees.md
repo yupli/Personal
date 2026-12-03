@@ -86,7 +86,7 @@ $$
 
 ### 3. 整体流程
 
-<figure class="cart-flow" aria-label="CART 回归树整体流程">
+<figure class="training-flow" aria-label="CART 回归树整体流程">
   <ol>
     <li>输入训练数据集 <span>D = {(xᵢ, yᵢ)}</span></li>
     <li>遍历候选特征及分裂阈值</li>
@@ -95,7 +95,7 @@ $$
     <li>划分左右子节点</li>
     <li>是否满足停止条件？</li>
   </ol>
-  <div class="cart-flow__branches">
+  <div class="training-flow__branches">
     <div><span>否</span><div><span aria-hidden="true">↻</span> 递归分裂子节点</div></div>
     <div><span>是</span><div>确定叶节点输出值</div></div>
   </div>
@@ -180,7 +180,7 @@ $$
 
 ### 3. 整体流程
 
-<figure class="cart-flow" aria-label="CART 分类树整体流程">
+<figure class="training-flow" aria-label="CART 分类树整体流程">
   <ol>
     <li>输入训练数据集 <span>D = {(xᵢ, yᵢ)}</span></li>
     <li>遍历候选特征及分裂阈值</li>
@@ -189,7 +189,7 @@ $$
     <li>划分左右子节点</li>
     <li>是否满足停止条件？</li>
   </ol>
-  <div class="cart-flow__branches">
+  <div class="training-flow__branches">
     <div><span>否</span><div><span aria-hidden="true">↻</span> 递归分裂子节点</div></div>
     <div><span>是</span><div>确定叶节点的预测类别</div></div>
   </div>
