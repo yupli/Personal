@@ -86,6 +86,59 @@ $$
 
 感知机是用于二分类的单个神经元。给定输入 $x=(x_1,\ldots,x_d)$，它先对各特征加权求和并加上偏置，再用阶跃函数输出类别。这里用 $+1$ 和 $-1$ 表示两类。
 
+<figure class="perceptron-figure">
+  <svg viewBox="0 0 560 325" role="img" aria-labelledby="perceptron-diagram-title perceptron-diagram-desc">
+    <title id="perceptron-diagram-title">感知机结构</title>
+    <desc id="perceptron-diagram-desc">各输入乘上对应权重，与偏置相加得到评分 s，评分经过阶跃函数得到预测类别。</desc>
+    <defs>
+      <marker id="perceptron-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="var(--vp-c-text-3)" stroke-width="2" marker-end="url(#perceptron-arrow)">
+      <path d="M 83 59 L 210 153"/>
+      <path d="M 83 130 L 204 169"/>
+      <path d="M 83 195 L 204 180"/>
+      <path d="M 83 273 L 212 199"/>
+    </g>
+    <path d="M 245 87 V 134" fill="none" stroke="var(--vp-c-warning-1)" stroke-width="2" marker-end="url(#perceptron-arrow)"/>
+    <g fill="none" stroke="var(--vp-c-text-1)" stroke-width="2" marker-end="url(#perceptron-arrow)">
+      <path d="M 285 175 H 342"/>
+      <path d="M 473 175 H 516"/>
+    </g>
+    <g fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-text-3)" stroke-width="1.7">
+      <circle cx="54" cy="59" r="29"/>
+      <circle cx="54" cy="130" r="29"/>
+      <circle cx="54" cy="195" r="29"/>
+      <circle cx="54" cy="273" r="29"/>
+    </g>
+    <circle cx="245" cy="58" r="29" fill="var(--vp-c-warning-soft)" stroke="var(--vp-c-warning-1)" stroke-width="1.7"/>
+    <circle cx="245" cy="175" r="40" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)" stroke-width="1.7"/>
+    <rect x="343" y="140" width="129" height="70" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)" stroke-width="1.7"/>
+    <g fill="var(--vp-c-text-1)" text-anchor="middle" font-size="22">
+      <text x="54" y="66">x₁</text>
+      <text x="54" y="137">x₂</text>
+      <text x="54" y="202">x₃</text>
+      <text x="54" y="239">⋮</text>
+      <text x="54" y="280">x<tspan baseline-shift="sub" font-size="14">d</tspan></text>
+      <text x="142" y="91">w₁</text>
+      <text x="142" y="141">w₂</text>
+      <text x="142" y="183">w₃</text>
+      <text x="142" y="223">w<tspan baseline-shift="sub" font-size="14">d</tspan></text>
+      <text x="245" y="66">b</text>
+      <text x="245" y="190" font-size="44">Σ</text>
+      <text x="313" y="162">s</text>
+      <text x="407.5" y="182">阶跃函数</text>
+      <text x="537" y="183" font-size="25">ŷ</text>
+    </g>
+    <g text-anchor="middle" font-size="19">
+      <text x="245" y="20" fill="var(--vp-c-warning-1)">偏置</text>
+      <text x="245" y="243" fill="var(--vp-c-brand-1)">加权求和</text>
+    </g>
+  </svg>
+  <figcaption>图 1　感知机的基本结构</figcaption>
+</figure>
+
 $$
 s=w^\top x+b=\sum_{j=1}^{d}w_jx_j+b,\qquad
 \hat y=\begin{cases}
