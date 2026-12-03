@@ -239,7 +239,7 @@ body:has(.VPDoc) {
   min-width: 0;
 }
 
-/* 桌面也使用 VitePress 的顶部目录，展开时覆盖正文，不占一列。 */
+/* 没有章节侧栏的页面仍可使用顶部目录。 */
 @media (min-width: 960px) {
   .Layout .VPLocalNav:not(.empty) {
     display: block;
@@ -288,6 +288,48 @@ body:has(.VPDoc) {
 
 .VPSidebarItem .item .text {
   font-weight: 500;
+}
+
+.Layout:has(.chapter-outline) .VPLocalNavOutlineDropdown {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .Layout:has(.chapter-outline) .VPLocalNav.has-sidebar {
+    display: none;
+  }
+}
+
+.chapter-outline {
+  margin: 3px 0 0;
+  padding: 0 0 0 7px;
+  border-left: 1px solid var(--vp-c-divider);
+  list-style: none;
+}
+
+.chapter-outline li {
+  padding-inline-start: calc(10px * var(--outline-depth));
+}
+
+.chapter-outline a {
+  display: block;
+  padding: 5px 7px;
+  border-radius: 5px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.chapter-outline a:hover,
+.chapter-outline a[aria-current="location"] {
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.chapter-outline a[aria-current="location"] {
+  font-weight: 650;
+  box-shadow: inset 2px 0 var(--vp-c-brand-1);
 }
 
 .VPContent:not(.is-home) .content-container {
