@@ -1894,6 +1894,55 @@ $$
 
 对于单个样本，若 $y=1$，logit 梯度为负，沿负梯度方向调整 $z$ 会提高正类概率。若 $y=0$，梯度为正，沿负梯度方向调整 $z$ 会降低正类概率。
 
+#### 2.15 多分类交叉熵（Categorical Cross Entropy） {#categorical-cross-entropy}
+
+**每个样本只属于一个类别。** 设共有 $K$ 个互斥类别，输出层为每个类别给出一个 logit $z_k$。Softmax 将这组分数转为预测概率 $q_k$，所有类别的概率之和为 $1$。
+
+$$
+q_k=\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}.
+$$
+
+如果真实类别为 $c$，它的 one-hot 标签满足 $y_c=1$，其余 $y_k=0$。把标签向量与预测概率代入交叉熵，只有真实类别对应的一项保留下来。
+
+$$
+\boxed{\ell_{\mathrm{CCE}}(y,q)
+=-\sum_{k=1}^{K}y_k\log q_k=-\log q_c}.
+$$
+
+**损失只显式读取 $q_c$，但 $q_c$ 的分母包含所有类别的 logits。** 因此，模型若提高某个错误类别的分数，真实类别的概率就会下降，损失随之增大。硬标签既可以用 one-hot 向量表示，也可以直接用类别索引 $c$ 表示。直接使用索引的形式常称为 Sparse Categorical Cross Entropy，两种写法计算的是同一个损失。
+
+#### 2.16 Softmax 与 CCE 的联合求导 {#softmax-cce-gradient}
+
+先将 Softmax 代入交叉熵。利用 $\sum_k y_k=1$，可把分母产生的对数项合并。
+
+$$
+\begin{aligned}
+\ell
+&=-\sum_{k=1}^{K}y_k
+  \left(z_k-\log\sum_{j=1}^{K}e^{z_j}\right)\\
+&=-\sum_{k=1}^{K}y_k z_k+\log\sum_{j=1}^{K}e^{z_j}.
+\end{aligned}
+$$
+
+对第 $k$ 个 logit 求导。第一项给出 $-y_k$，第二项给出该类别的 Softmax 概率。
+
+$$
+\boxed{\frac{\partial\ell}{\partial z_k}
+=-y_k+\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}
+=q_k-y_k}.
+$$
+
+真实类别的梯度是 $q_c-1$。沿负梯度调整 logits 时，真实类别的分数会上升。其余类别的梯度为 $q_k$，分数会下降，且模型越倾向某个错误类别，该类别受到的下调信号就越强。
+
+若输出层为 $z=Wh+b$，其中 $h$ 是上一层的输出，链式法则给出
+
+$$
+\nabla_W\ell=(q-y)h^\top,\qquad
+\nabla_b\ell=q-y.
+$$
+
+上面是单样本梯度。对批次损失取平均时，再对批次内各样本的参数梯度取平均。**CCE 配合 Softmax 处理类别互斥的任务。** 若多个标签可同时成立，则对每个标签分别用 Sigmoid 和 BCE。
+
 ### 3. 反向传播
 
 从这个标量损失出发，沿计算图从输出层往前应用链式法则，得到损失对各层权重和偏置的梯度。
