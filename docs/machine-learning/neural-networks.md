@@ -1461,13 +1461,98 @@ $$
   <figcaption>图 16　神经网络训练的四步循环。虚线表示用更新后的参数开始下一次迭代。</figcaption>
 </figure>
 
-### 1. 前向传播
+### 1. 前向传播 {#forward-propagation}
 
-将输入 $x_i$ 传入网络，用当前参数 $\theta$ 逐层计算，得到模型输出 $\hat y_i$。
+#### 1.1 前向传播的基本思想
+
+给定输入 $x$ 和当前参数 $\theta$，前向传播按网络结构逐层计算，最终得到预测 $\hat y=f_\theta(x)$。对一个有 $L$ 个计算层的 MLP，这里用 $\theta=\{W^{(1)},b^{(1)},\ldots,W^{(L)},b^{(L)}\}$ 表示各层的权重和偏置。
+
+从 $h^{(0)}=x$ 开始，第 $\ell$ 层先算仿射变换，再应用激活函数。
 
 $$
-\hat y_i=f_\theta(x_i).
+\boxed{z^{(\ell)}=W^{(\ell)}h^{(\ell-1)}+b^{(\ell)}},
+\qquad
+\boxed{h^{(\ell)}=\sigma_\ell(z^{(\ell)})}.
 $$
+
+将每层的两步计算记为函数 $f_\ell$，整个网络就是这些函数的复合。最后一层的输出为
+
+$$
+\hat y=h^{(L)}=(f_L\circ f_{L-1}\circ\cdots\circ f_1)(x).
+$$
+
+#### 1.2 矩阵维度如何匹配？
+
+以某个全连接层为例，输入有 $n_{\mathrm{in}}$ 个特征，输出有 $n_{\mathrm{out}}$ 个分量。将单样本输入 $x$ 写成列向量时，
+
+$$
+\underbrace{z}_{n_{\mathrm{out}}\times1}
+=\underbrace{W}_{n_{\mathrm{out}}\times n_{\mathrm{in}}}
+ \underbrace{x}_{n_{\mathrm{in}}\times1}
++\underbrace{b}_{n_{\mathrm{out}}\times1}.
+$$
+
+矩阵乘法要求 $W$ 的列数等于 $x$ 的行数。乘积 $Wx$ 的形状为 $n_{\mathrm{out}}\times1$，与偏置 $b$ 一致。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 600 194" role="img" aria-labelledby="forward-dimensions-title">
+    <title id="forward-dimensions-title">二乘三权重矩阵乘三维列向量，加二维偏置，得到二维列向量</title>
+    <g text-anchor="middle" fill="var(--vp-c-text-1)" font-size="22">
+      <text x="90" y="27">W</text><text x="230" y="27">x</text><text x="366" y="27">b</text><text x="510" y="27">z</text>
+      <text x="175" y="80">×</text><text x="298" y="80">+</text><text x="437" y="80">=</text>
+      <text x="90" y="147">2 × 3</text><text x="230" y="147">3 × 1</text><text x="366" y="147">2 × 1</text><text x="510" y="147">2 × 1</text>
+    </g>
+    <g stroke-width="1.5">
+      <path d="M48 42h26v24H48z M77 42h26v24H77z M106 42h26v24h-26z M48 70h26v24H48z M77 70h26v24H77z M106 70h26v24h-26z" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+      <path d="M217 42h26v24h-26z M217 70h26v24h-26z M217 98h26v24h-26z" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+      <path d="M353 42h26v24h-26z M353 70h26v24h-26z" fill="var(--vp-c-warning-soft)" stroke="var(--vp-c-warning-1)"/>
+      <path d="M497 42h26v24h-26z M497 70h26v24h-26z" fill="var(--vp-c-important-soft)" stroke="var(--vp-c-important-1)"/>
+    </g>
+    <path d="M115 154v8h90v-8" fill="none" stroke="var(--vp-c-brand-1)" stroke-width="2"/>
+    <text x="160" y="185" text-anchor="middle" fill="var(--vp-c-brand-1)" font-size="18">内维度 3 匹配</text>
+  </svg>
+  <figcaption>图 17　全连接层的仿射计算。每个小格表示矩阵或向量中的一个元素。</figcaption>
+</figure>
+
+ReLU 等逐元素激活只改变元素的值，因此 $\operatorname{shape}(\operatorname{ReLU}(z))=\operatorname{shape}(z)$。
+
+#### 1.3 从单样本到 Batch
+
+训练集 $\mathcal D=\{(x_i,y_i)\}_{i=1}^N$ 有 $N$ 个样本。若每个样本有 $D$ 个特征，可以把本批次的 $B$ 个样本按行堆叠。
+
+$$
+X=\begin{bmatrix}
+x_1^\top\\
+x_2^\top\\
+\vdots\\
+x_B^\top
+\end{bmatrix}\in\mathbb R^{B\times D}.
+$$
+
+同一批次的样本共享同一组权重和偏置，每一行对应一个样本。将单样本公式 $Wx_i+b$ 转置，得到 $x_i^\top W^\top+b^\top$。把所有行一起计算，就可以把多次矩阵与向量的乘法合并为一次矩阵乘法，更充分地利用 CPU 或 GPU 的矩阵运算能力。
+
+$$
+Z=XW^\top+\mathbf 1_B b^\top,\qquad
+Z\in\mathbb R^{B\times n_{\mathrm{out}}}.
+$$
+
+这里 $D=n_{\mathrm{in}}$，$\mathbf 1_B$ 是长度为 $B$ 的全 1 列向量，因此每一行都加同一个 $b^\top$。对普通全连接层，前向传播中的批次维度 $B$ 保持不变，各层改变的是每个样本的特征维度。
+
+$$
+(B,n_0)\longrightarrow(B,n_1)
+\longrightarrow\cdots\longrightarrow(B,n_L).
+$$
+
+#### 1.4 Batch、Step 和 Epoch
+
+| 概念 | 含义 |
+| --- | --- |
+| Batch | 一次参与计算的一组样本 |
+| Batch Size | 每批的样本数，最后一批可能较小 |
+| Iteration / Step | 一次训练迭代，通常包括前向传播、损失计算、反向传播和参数更新 |
+| Epoch | 对训练数据集完成一轮遍历 |
+
+若有 $1000$ 个训练样本，Batch Size 设为 $128$，并保留最后一批，则 $1000=7\times128+104$。一个 Epoch 会处理 $8$ 个 Batch，最后一批包含 $104$ 个样本。
 
 ### 2. 损失计算
 
