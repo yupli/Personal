@@ -1600,6 +1600,123 @@ $$
 
 小批量训练时，用当前批次目标的梯度进行这一步。**损失函数规定了要优化什么，负梯度给出梯度下降在当前位置的更新方向，学习率控制更新幅度。**
 
+#### 2.4 MSE（均方误差）
+
+设单样本的预测残差为 $e=\hat y-y$。MSE 对所有样本的平方误差取平均。
+
+$$
+\ell_{\mathrm{MSE}}(e)=e^2,\qquad
+\boxed{J_{\mathrm{MSE}}=\frac1N\sum_{i=1}^{N}(\hat y_i-y_i)^2}.
+$$
+
+因为 $\partial e/\partial\hat y=1$，单样本损失对预测值的导数为
+
+$$
+\frac{\partial\ell_{\mathrm{MSE}}}{\partial\hat y}
+=\frac{\mathrm d(e^2)}{\mathrm de}\frac{\partial e}{\partial\hat y}
+=2e=2(\hat y-y).
+$$
+
+对整个数据集取平均后，每个预测值对应的梯度为
+
+$$
+\boxed{\frac{\partial J_{\mathrm{MSE}}}{\partial\hat y_i}
+=\frac2N(\hat y_i-y_i)}.
+$$
+
+残差的绝对值越大，损失的增长越快，输出梯度的绝对值也越大。因此，大残差样本会带来较大的输出梯度。
+
+#### 2.5 MAE（平均绝对误差）
+
+MAE 对所有样本的绝对误差取平均。
+
+$$
+\ell_{\mathrm{MAE}}(e)=|e|=
+\begin{cases}
+e,&e\ge0,\\
+-e,&e<0,
+\end{cases}
+\qquad
+\boxed{J_{\mathrm{MAE}}=\frac1N\sum_{i=1}^{N}|\hat y_i-y_i|}.
+$$
+
+$$
+\frac{\partial\ell_{\mathrm{MAE}}}{\partial\hat y}
+=\begin{cases}
+1,&\hat y>y,\\
+-1,&\hat y<y,
+\end{cases}
+=\operatorname{sign}(\hat y-y)\quad(\hat y\ne y).
+$$
+
+在 $\hat y=y$ 时，左右导数分别是 $-1$ 和 $1$，次梯度集合为 $[-1,1]$。反向传播可以在该点取 $0$。非零残差的单样本输出梯度绝对值恒为 $1$，因此大残差不会进一步放大这一级梯度。最终参数梯度还取决于网络内部的链式求导。
+
+#### 2.6 Huber Loss
+
+Huber 损失用阈值 $\delta>0$ 划分残差范围。小残差用二次函数，大残差用线性增长的函数。
+
+$$
+\boxed{\ell_\delta(e)=
+\begin{cases}
+\frac12e^2,&|e|\le\delta,\\
+\delta\left(|e|-\frac12\delta\right),&|e|>\delta.
+\end{cases}}
+$$
+
+**为什么线性段是这个形式？** 设线性段为 $a|e|+c$。为了让它在 $e=\delta$ 处与二次段平滑连接，需要函数值和一阶导数都相等。
+
+$$
+\frac12\delta^2=a\delta+c,\qquad \delta=a.
+$$
+
+代入得到 $a=\delta$、$c=-\frac12\delta^2$。由于两段都关于原点对称，$e=-\delta$ 处也满足同样的连接条件。
+
+**对预测值求导**。由于 $e=\hat y-y$，对 $\hat y$ 的导数与对 $e$ 的导数相同。
+
+$$
+\boxed{\frac{\partial\ell_\delta}{\partial\hat y}=
+\begin{cases}
+-\delta,& e<-\delta,\\
+e,& |e|\le\delta,\\
+\delta,& e>\delta.
+\end{cases}}
+$$
+
+这可以写成 $\operatorname{clip}(e,-\delta,\delta)$。小残差时，梯度随残差线性变化。超过阈值后，单样本的输出梯度绝对值被限制为 $\delta$。数据集上的 Huber 损失是各样本损失的平均。
+
+#### 2.7 MSE、MAE 与 Huber 的对比
+
+| 对比维度 | MSE | MAE | Huber |
+| --- | --- | --- | --- |
+| 损失增长 | 平方增长 | 线性增长 | 小残差平方增长，大残差线性增长 |
+| 单样本输出梯度 | $2e$ | 非零残差时为 $\pm1$ | 截断在 $[-\delta,\delta]$ 内 |
+| 零残差处可导 | 是 | 否 | 是 |
+| 对大残差的敏感性 | 较高 | 较低 | 由 $\delta$ 调节 |
+| 最优常数预测 | 均值 | 中位数 | Huber 位置估计 |
+| 额外超参数 | 无 | 无 | $\delta$ |
+| 典型应用 | 普通回归 | 含异常值的回归 | 鲁棒回归、目标检测中的边界框回归 |
+
+#### 2.8 为什么 MSE 对应均值，MAE 对应中位数？
+
+先限定模型**对所有样本预测同一个常数 $c$**。对 MSE 的目标求导，
+
+$$
+\frac{\mathrm d}{\mathrm dc}\frac1N\sum_i(c-y_i)^2
+=\frac2N\sum_i(c-y_i)=2(c-\bar y).
+$$
+
+令导数为零，得到 $c=\bar y$。目标是严格凸的二次函数，因此均值是唯一的最优常数。
+
+对于 MAE，若把 $c$ 向右移动一点，左侧样本到 $c$ 的距离会增大，右侧样本到 $c$ 的距离会减小。远离样本取值时，斜率正好是两侧样本数量之差除以 $N$。
+
+$$
+\frac{\mathrm d}{\mathrm dc}\frac1N\sum_i|c-y_i|
+=\frac{\#\{i:y_i<c\}-\#\{i:y_i>c\}}{N}
+\quad(c\notin\{y_i\}).
+$$
+
+因此，最优位置要让严格落在 $c$ 左边和右边的样本各自都不超过一半，这正是中位数的条件。若样本数为偶数，排序后中间两个值之间的任意点都能达到最小 MAE。
+
 ### 3. 反向传播
 
 从这个标量损失出发，沿计算图从输出层往前应用链式法则，得到损失对各层权重和偏置的梯度。
