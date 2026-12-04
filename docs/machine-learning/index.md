@@ -29,3 +29,7 @@ pageClass: ml-notes
 
 - [第一节 神经网络基础](./neural-networks.md#neural-network-basics)
 - [第二节 激活函数](./neural-networks.md#activation-functions)
+
+### [第五章 神经网络的数学原理与训练机制](./neural-network-training.md)
+
+- [第一节 神经网络的训练流程](./neural-network-training.md#training-loop)
