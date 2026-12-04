@@ -1943,6 +1943,96 @@ $$
 
 上面是单样本梯度。对批次损失取平均时，再对批次内各样本的参数梯度取平均。**CCE 配合 Softmax 处理类别互斥的任务。** 若多个标签可同时成立，则对每个标签分别用 Sigmoid 和 BCE。
 
+#### 2.17 从最大似然估计看损失函数 {#loss-and-likelihood}
+
+给定输入 $x_i$，模型为真实标签 $y_i$ 指定条件概率或概率密度 $p_\theta(y_i\mid x_i)$。在样本给定输入后相互独立的假设下，最大化这些观测的联合似然，等价于最小化平均负对数似然。
+
+$$
+\arg\max_\theta\prod_{i=1}^{N}p_\theta(y_i\mid x_i)
+=\arg\min_\theta\left[-\frac1N\sum_{i=1}^{N}\log p_\theta(y_i\mid x_i)\right].
+$$
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 504" role="img" aria-labelledby="loss-likelihood-title">
+    <title id="loss-likelihood-title">最大似然估计等价于最小化负对数似然。回归分支包括高斯分布与 MSE、拉普拉斯分布与 MAE、Huber 型分布与 Huber 损失。分类分支包括伯努利分布与 BCE、类别分布与多分类交叉熵。</title>
+    <path d="M320 74V91 M320 153V168H163V184 M320 168H477V184 M44 230V456 M44 284H62 M44 370H62 M44 456H62 M358 230V370 M358 284H376 M358 370H376" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.5"/>
+    <g text-anchor="middle" font-size="21" fill="var(--vp-c-text-1)">
+    <rect x="105" y="12" width="430" height="62" rx="11" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-text-3)"/>
+    <text x="320" y="38.5">Maximum Likelihood Estimation</text>
+    <text x="320" y="61.5" font-weight="650">最大似然估计</text>
+    <rect x="105" y="91" width="430" height="62" rx="11" fill="var(--vp-c-important-soft)" stroke="var(--vp-c-important-1)"/>
+    <text x="320" y="117.5">Negative Log-Likelihood</text>
+    <text x="320" y="140.5" font-weight="650">负对数似然</text>
+    <rect x="24" y="184" width="278" height="46" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="163" y="214" font-weight="650">回归任务</text>
+    <rect x="338" y="184" width="278" height="46" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="477" y="214" font-weight="650">分类任务</text>
+    <rect x="62" y="248" width="240" height="72" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="182" y="279.5">高斯分布</text>
+    <text x="182" y="302.5" font-weight="650">MSE</text>
+    <rect x="62" y="334" width="240" height="72" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="182" y="365.5">拉普拉斯分布</text>
+    <text x="182" y="388.5" font-weight="650">MAE</text>
+    <rect x="62" y="420" width="240" height="72" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="182" y="451.5">Huber 型分布</text>
+    <text x="182" y="474.5" font-weight="650">Huber Loss</text>
+    <rect x="376" y="248" width="240" height="72" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="496" y="279.5">伯努利分布</text>
+    <text x="496" y="302.5" font-weight="650">BCE</text>
+    <rect x="376" y="334" width="240" height="72" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="496" y="365.5">类别分布</text>
+    <text x="496" y="388.5" font-weight="650">Categorical CE</text>
+    </g>
+  </svg>
+  <figcaption>图 19　不同的条件分布对应不同的负对数似然。</figcaption>
+</figure>
+
+对于回归，若高斯分布的方差固定，负对数似然中随预测变化的部分与平方误差成正比。若拉普拉斯分布的尺度固定，这部分与绝对误差成正比。Huber 损失也可对应一种残差密度 $p(e)\propto\exp[-\ell_\delta(e)]$，其中阈值 $\delta$ 固定。对于分类，观测标签的负对数似然在伯努利分布下是 BCE，在类别分布下是多分类交叉熵。
+
+#### 2.18 输出层激活函数与损失函数的选择 {#output-loss-pairing}
+
+先看预测值需要满足什么约束，再看训练时要怎样衡量误差。回归可以根据输出范围选择恒等映射或 Softplus，并根据大残差的影响选择损失。分类要判断标签是否互斥，再选择对应的概率映射与交叉熵。
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 640 464" role="img" aria-labelledby="output-loss-pairing-title">
+    <title id="output-loss-pairing-title">回归输出与损失。普通回归用 Linear 配 MSE 或 MAE，鲁棒回归用 Linear 配 Huber 或 MAE，正值回归用 Softplus 配 MSE 或 MAE。二分类用 Sigmoid 配 BCE，互斥多分类用 Softmax 配 Categorical CE，多标签分类用逐标签 Sigmoid 配 BCE。</title>
+    <path d="M320 65V84H163V101 M320 84H477V101 M44 147V409 M44 205H62 M44 307H62 M44 409H62 M358 147V409 M358 205H376 M358 307H376 M358 409H376" fill="none" stroke="var(--vp-c-text-3)" stroke-width="1.5"/>
+    <g text-anchor="middle" font-size="21" fill="var(--vp-c-text-1)">
+    <rect x="105" y="12" width="430" height="53" rx="11" fill="var(--vp-c-bg-soft)" stroke="var(--vp-c-text-3)"/>
+    <text x="320" y="45.5" font-weight="650">预测任务类型</text>
+    <rect x="24" y="101" width="278" height="46" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="163" y="131" font-weight="650">回归</text>
+    <rect x="338" y="101" width="278" height="46" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="477" y="131" font-weight="650">分类</text>
+    <rect x="62" y="162" width="240" height="86" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="182" y="189">普通回归</text>
+    <text x="182" y="212">Linear</text>
+    <text x="182" y="235" font-weight="650">MSE / MAE</text>
+    <rect x="62" y="264" width="240" height="86" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="182" y="291">鲁棒回归</text>
+    <text x="182" y="314">Linear</text>
+    <text x="182" y="337" font-weight="650">Huber / MAE</text>
+    <rect x="62" y="366" width="240" height="86" rx="11" fill="var(--vp-c-brand-soft)" stroke="var(--vp-c-brand-1)"/>
+    <text x="182" y="393">正值回归</text>
+    <text x="182" y="416">Softplus</text>
+    <text x="182" y="439" font-weight="650">MSE / MAE</text>
+    <rect x="376" y="162" width="240" height="86" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="496" y="189">二分类</text>
+    <text x="496" y="212">Sigmoid</text>
+    <text x="496" y="235" font-weight="650">BCE</text>
+    <rect x="376" y="264" width="240" height="86" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="496" y="291">互斥多分类</text>
+    <text x="496" y="314">Softmax</text>
+    <text x="496" y="337" font-weight="650">Categorical CE</text>
+    <rect x="376" y="366" width="240" height="86" rx="11" fill="var(--vp-c-tip-soft)" stroke="var(--vp-c-tip-1)"/>
+    <text x="496" y="393">多标签分类</text>
+    <text x="496" y="416">逐标签 Sigmoid</text>
+    <text x="496" y="439" font-weight="650">BCE</text>
+    </g>
+  </svg>
+  <figcaption>图 20　按预测任务选择输出映射与损失函数。</figcaption>
+</figure>
+
 ### 3. 反向传播
 
 从这个标量损失出发，沿计算图从输出层往前应用链式法则，得到损失对各层权重和偏置的梯度。
