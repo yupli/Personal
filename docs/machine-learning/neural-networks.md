@@ -1799,14 +1799,100 @@ $$
 
 因此，模型给正确类别的概率越高，损失越小。对批次中所有样本的损失取平均，就得到用于反向传播的标量。
 
-**二元交叉熵（BCE）。** 用 $y\in\{0,1\}$ 表示真实标签，用 Sigmoid 输出 $q$ 表示正类概率。此时目标分布为 $(y,1-y)$，预测分布为 $(q,1-q)$。
+#### 2.13 二元交叉熵（BCE） {#binary-cross-entropy}
+
+**二分类的概率表达**
+
+设真实标签 $y\in\{0,1\}$，最后一个隐藏层输出向量 $h$。输出层先算一个 logit $z$，再用 Sigmoid 将它转换成正类概率 $\hat y$。
 
 $$
-\boxed{\ell_{\mathrm{BCE}}(y,q)
-=-\left[y\log q+(1-y)\log(1-q)\right]}.
+z=w^\top h+b,\qquad
+\hat y=\sigma(z)=\frac{1}{1+e^{-z}}.
 $$
 
-正类样本的损失是 $-\log q$，负类样本的损失是 $-\log(1-q)$。多标签分类可对每个标签分别计算 BCE，再汇总各标签的损失。
+给定输入 $x$，模型对标签 $Y$ 的预测是参数为 $\hat y$ 的伯努利分布。
+
+$$
+P_\theta(Y=1\mid x)=\hat y,\qquad
+P_\theta(Y=0\mid x)=1-\hat y.
+$$
+
+**从交叉熵推导 BCE**
+
+按「正类、负类」的顺序，单个训练样本的目标向量为 $P=(y,1-y)$，预测分布为 $Q=(\hat y,1-\hat y)$。将两者代入交叉熵定义，得到
+
+$$
+\boxed{\ell_{\mathrm{BCE}}(y,\hat y)
+=-y\log\hat y-(1-y)\log(1-\hat y)}.
+$$
+
+**BCE 的函数形态**
+
+$$
+\ell_{\mathrm{BCE}}(y,\hat y)=
+\begin{cases}
+-\log\hat y,&y=1,\\
+-\log(1-\hat y),&y=0.
+\end{cases}
+$$
+
+两种情况下，损失都是模型分给真实类别的概率的负对数。真实类别的预测概率越接近 $1$，损失越接近 $0$。该概率趋近于 $0$ 时，损失趋向正无穷。多标签分类可对每个标签分别计算 BCE，再汇总各标签的损失。
+
+#### 2.14 Sigmoid 与 BCE 的联合求导 {#sigmoid-bce-gradient}
+
+<figure class="neural-network-figure">
+  <svg viewBox="0 0 440 270" role="img" aria-labelledby="bce-chain-title">
+    <title id="bce-chain-title">从 logit 经 Sigmoid 得到正类概率，再结合真实标签计算二元交叉熵</title>
+    <g stroke="var(--vp-c-divider)">
+      <rect x="108" y="8" width="224" height="62" rx="10" fill="var(--vp-c-brand-soft)"/>
+      <rect x="108" y="99" width="224" height="62" rx="10" fill="var(--vp-c-tip-soft)"/>
+      <rect x="24" y="190" width="392" height="68" rx="10" fill="var(--vp-c-warning-soft)"/>
+    </g>
+    <path d="M220 70v25 l-5 -6 m5 6 l5 -6 M220 161v25 l-5 -6 m5 6 l5 -6" fill="none" stroke="var(--vp-c-text-2)" stroke-width="1.6"/>
+    <g text-anchor="middle" fill="var(--vp-c-text-1)" font-size="19">
+      <text x="220" y="32" font-weight="650">Logit</text>
+      <text x="220" y="56">z = wᵀh + b</text>
+      <text x="220" y="123" font-weight="650">Sigmoid</text>
+      <text x="220" y="147">ŷ = σ(z)</text>
+      <text x="220" y="215" font-weight="650">Binary Cross Entropy</text>
+      <text x="220" y="241">ℓ = −y log ŷ − (1 − y) log(1 − ŷ)</text>
+    </g>
+  </svg>
+  <figcaption>图 18　二分类输出层从 logit 到损失的计算链。</figcaption>
+</figure>
+
+**第一步，对预测概率求导。**
+
+$$
+\frac{\partial\ell}{\partial\hat y}
+=-\frac{y}{\hat y}+\frac{1-y}{1-\hat y}
+=\frac{\hat y-y}{\hat y(1-\hat y)}.
+$$
+
+**第二步，乘上 Sigmoid 的导数。** 根据链式法则，
+
+$$
+\frac{\partial\ell}{\partial z}
+=\frac{\partial\ell}{\partial\hat y}
+ \frac{\partial\hat y}{\partial z}
+=\frac{\hat y-y}{\hat y(1-\hat y)}
+ \cdot\hat y(1-\hat y).
+$$
+
+分母与 Sigmoid 导数中的因子相消，得到**损失对 logit 的梯度等于预测概率减去真实标签**。
+
+$$
+\boxed{\frac{\partial\ell}{\partial z}=\hat y-y}.
+$$
+
+**第三步，继续传到权重和偏置。** 由 $z=w^\top h+b$ 可知，$\nabla_w z=h$，$\partial z/\partial b=1$。因此
+
+$$
+\boxed{\nabla_w\ell=(\hat y-y)h},\qquad
+\boxed{\frac{\partial\ell}{\partial b}=\hat y-y}.
+$$
+
+对于单个样本，若 $y=1$，logit 梯度为负，沿负梯度方向调整 $z$ 会提高正类概率。若 $y=0$，梯度为正，沿负梯度方向调整 $z$ 会降低正类概率。
 
 ### 3. 反向传播
 
