@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: 个人知识库
-  tagline: 运筹优化、强化学习与机器学习笔记
+  tagline: 运筹优化、强化学习、机器学习与大语言模型笔记
 
 features:
   - title: 运筹优化
@@ -18,4 +18,8 @@ features:
     details: 记录机器学习的基本概念、模型和算法。
     link: /machine-learning/
     linkText: 浏览机器学习
+  - title: LLM
+    details: 从检索增强生成（RAG）入手，学习大语言模型如何利用外部资料回答问题。
+    link: /llm/
+    linkText: 浏览 LLM
 ---

@@ -6,7 +6,7 @@ const key = "personal-reading-v1";
 let loaded = false;
 function valid(item:any): item is ReadingItem {
   return !!item && typeof item.title==="string" && typeof item.path==="string" &&
-    /^\/(?:or-opt|reinforcement-learning|machine-learning)\/[a-zA-Z0-9/_-]+\.html$/.test(item.path) &&
+    /^\/(?:or-opt|reinforcement-learning|machine-learning|llm)\/[a-zA-Z0-9/_-]+\.html$/.test(item.path) &&
     (item.section===undefined || typeof item.section==="string");
 }
 function load() {

@@ -21,7 +21,8 @@ export async function writeSearchIndex(outDir: string) {
       title, path: path.replace(/(?:^|\/)index\.html$/, match => match.startsWith("/") ? "/" : ""),
       area: path.startsWith("reinforcement-learning/") ? "rl"
         : path.startsWith("or-opt/") ? "or"
-        : path.startsWith("machine-learning/") ? "ml" : "home",
+        : path.startsWith("machine-learning/") ? "ml"
+        : path.startsWith("llm/") ? "llm" : "home",
       sections: [
         { id:"", title:"", text:plain(body.slice(0,headings[0]?.index ?? body.length)) },
         ...headings.map((h,i) => ({

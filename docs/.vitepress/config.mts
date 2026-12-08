@@ -10,7 +10,7 @@ const LOGO_ASSET = `${BASE}logo.svg?v=2`;
 
 export default defineConfig({
   title: "个人知识库",
-  description: "运筹优化、强化学习与机器学习笔记",
+  description: "运筹优化、强化学习、机器学习与大语言模型笔记",
   lang: "zh-CN",
   base: BASE,
 
@@ -20,7 +20,7 @@ export default defineConfig({
   buildEnd: ({ outDir }) => writeSearchIndex(outDir),
 
   transformPageData({ relativePath, frontmatter }) {
-    if (/^(?:machine-learning|or-opt)\//.test(relativePath)) {
+    if (/^(?:machine-learning|or-opt|llm)\//.test(relativePath)) {
       frontmatter.pageClass = [frontmatter.pageClass, "technical-reading"].filter(Boolean).join(" ");
     }
     if (relativePath.startsWith("reinforcement-learning/")) {
@@ -83,6 +83,7 @@ export default defineConfig({
       { text: "运筹优化", link: "/or-opt/", activeMatch: "/or-opt/" },
       { text: "强化学习", link: "/reinforcement-learning/", activeMatch: "/reinforcement-learning/" },
       { text: "机器学习", link: "/machine-learning/", activeMatch: "/machine-learning/" },
+      { text: "LLM", link: "/llm/", activeMatch: "/llm/" },
     ],
 
     sidebar: {
@@ -191,6 +192,10 @@ export default defineConfig({
         { text: "第二章 集成学习", link: "/machine-learning/ensemble-learning" },
         { text: "第三章 决策树", link: "/machine-learning/decision-trees" },
         { text: "第四章 神经网络", link: "/machine-learning/neural-networks" },
+      ],
+      "/llm/": [
+        { text: "LLM", link: "/llm/" },
+        { text: "第 1 节 · RAG（检索增强生成）", link: "/llm/rag" },
       ],
     },
 

@@ -6,7 +6,7 @@ import { useReading } from "../reading";
 const {page}=useData();
 const reading=useReading();
 const path=computed(()=>"/"+page.value.relativePath.replace(/\.md$/,".html"));
-const isArticle=computed(()=>/^\/(?:or-opt|reinforcement-learning|machine-learning)\//.test(path.value)&&!path.value.endsWith("/index.html"));
+const isArticle=computed(()=>/^\/(?:or-opt|reinforcement-learning|machine-learning|llm)\//.test(path.value)&&!path.value.endsWith("/index.html"));
 const bookmark=computed(()=>reading.saved.value.some(x=>x.path===path.value));
 let timer:number|undefined;
 function record() {
