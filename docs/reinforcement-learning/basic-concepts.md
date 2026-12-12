@@ -185,6 +185,23 @@ $$
 </div>
 </div>
 
+<div class="td-slide">
+<div class="td-slide-title">MDP 五元组 · $\langle\mathcal S,\mathcal A,P,R,\gamma\rangle$</div>
+<div class="td-slide-body">
+
+折扣型 MDP 常写成五元组 $\langle\mathcal S,\mathcal A,P,R,\gamma\rangle$。每一项回答一个问题。
+
+- **$\mathcal S$（状态空间）**。环境可能处于哪些状态？
+- **$\mathcal A$（动作空间）**。智能体可以执行哪些动作？在状态 $s$ 下，可用动作记为 $\mathcal A(s)\subseteq\mathcal A$。
+- **$P$（状态转移规律）**。在 $s$ 执行 $a$ 后会到达哪里？用 $P(s'\mid s,a)=p(s'\mid s,a)$ 表示。
+- **$R$（奖励函数）**。一次转移的即时奖励平均是多少？这里取 $R(s,a,s')=\mathbb E[R_{t+1}\mid S_t=s,A_t=a,S_{t+1}=s']$。若奖励本身有随机性，可以用上文的联合分布 $p(s',r\mid s,a)$ 描述下一状态与奖励的完整规律。
+- **$\gamma$（折扣因子）**。未来奖励怎样加权？折扣情形下 $0\le\gamma<1$，从下一步开始的奖励依次乘以 $1,\gamma,\gamma^2,\ldots$。
+
+同一个五元组可以用来比较多种策略。下一节固定其中一个策略 $\pi$，再看状态序列如何演化。
+
+</div>
+</div>
+
 ### 5.2 固定策略后得到 Markov process {#_2-固定策略后得到-markov-process}
 
 <div class="td-slide">
