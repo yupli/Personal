@@ -376,13 +376,43 @@ $$
 </div>
 </div>
 
-### 3.6 同步 A2C 与异步 A3C
+### 3.6 同步 A2C 与异步 A3C {#a2c-and-a3c}
 
 <div class="td-slide">
-<div class="td-slide-title">Rollout · 优势估计从哪些轨迹来？</div>
+<div class="td-slide-title">从 A2C 到 A3C · 多个环境怎样一起训练？</div>
 <div class="td-slide-body">
 
-多个环境可以同时生成 rollout。A3C 的 worker 异步提交更新；常见的同步 A2C 收齐一批短轨迹后统一更新。并行方式决定经验怎样送到学习器，多步回报与 GAE 决定怎样从经验计算优势。 [A3C 原论文](https://proceedings.mlr.press/v48/mniha16.html)
+A2C 的基本分工仍然适用：Actor 用优势调整动作概率，Critic 学习状态价值。设两个 worker 各自与一个环境交互，都准备采 5 步，worker A 比 B 先结束。这时有两种更新安排。
+
+- **同步 A2C**。A 和 B 使用同一版参数采样。A 先交出 5 步，等 B 的 5 步也收齐后，统一用 10 步数据更新一次，再开始下一轮。
+- **异步 A3C**。A 采完后就计算梯度并更新共享参数，随后同步新参数、继续采样。B 此时可能还在旧参数上采样。等 B 提交梯度时，它的梯度会应用到已经被 A 改过的共享参数上。
+
+A3C（Asynchronous Advantage Actor–Critic）先提出，常见的同步 A2C 是它的同步变体。本课先讲同步流程，方便看清异步版本究竟改了哪一步。 [A3C 原论文](https://proceedings.mlr.press/v48/mniha16.html)
+
+</div>
+</div>
+
+<div class="td-slide">
+<div class="td-slide-title">A3C 的一次更新 · 局部采样，共享参数</div>
+<div class="td-slide-body">
+
+1. 每个 worker 从全局复制一份 Actor 和 Critic 参数，用本地策略与自己的环境交互，最多收集 $t_{\max}$ 步，遇到终止就提前结束。
+2. 从轨迹末端倒推多步回报。若在 $t+n$ 截止，起始值取 $G_{t+n}=V_{\mathrm{local}}(s_{t+n})$；若任务真正终止，起始值取零。再逐步计算 $G_k=r_{k+1}+\gamma G_{k+1}$。
+3. Critic 用 $G_k$ 作回归目标，Actor 用 $G_k-V_{\mathrm{local}}(s_k)$ 给 log-policy 梯度加权。原算法还在 Actor 目标中加入熵奖励，鼓励探索。
+4. 将本地算出的梯度应用到全局参数，再同步本地副本，继续下一段交互。
+
+例如 $\gamma=0.9$，一段轨迹的两步奖励是 $1$ 和 $2$，截断状态的估计价值是 $3$。倒推得第二步回报为 $2+0.9\times3=4.7$，第一步为 $1+0.9\times4.7=5.23$。若第一步所在状态的估计价值是 $4$，Actor 使用的优势就是 $1.23$。这与 3.5 的多步估计是同一个思路，A3C 的原始更新直接从轨迹末端倒推回报。 [A3C 原论文](https://proceedings.mlr.press/v48/mniha16.html)
+
+</div>
+</div>
+
+<div class="td-slide">
+<div class="td-slide-title">异步解决了等待，也带来了梯度滞后</div>
+<div class="td-slide-body">
+
+当不同环境的运行速度差距很大时，异步 worker 可以少等待。独立环境中的轨迹也让连续提交的梯度来自不同轨迹。代价是提交顺序随运行速度变化，慢 worker 算出的梯度可能对应更早的策略；更新到来时，当前参数离它的计算点越远，梯度对当前策略的参考价值就可能越低。同步采样给同一批数据一个清晰的策略版本，也更容易组织批量计算。
+
+读到下一节时，可以把这两个问题分开。A3C 问**一段经验采完后，何时提交更新**；TRPO 和 PPO 接着问**接到这段经验以后，策略一次能改多远**。
 
 </div>
 </div>
