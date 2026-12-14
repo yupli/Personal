@@ -4,6 +4,14 @@ pageClass: rl-summary
 
 # 第 10 课 · Actor–Critic 方法
 
+## 导读 · 从估计梯度到稳定训练 {#actor-critic-roadmap}
+
+第 9 课用完整回合的回报更新策略。本课接着问：如果用一个可学习的 Critic 给 Actor 提供反馈，怎样估计这个反馈、怎样用它更新策略，又怎样让两者稳定地一起训练？
+
+- **先搭出最小算法（第 1–3 节）。** 从 QAC 的动作价值权重出发，引入 baseline，得到一步 Advantage Actor–Critic。
+- **再分清数据从哪来（第 4–5 节）。** 行为策略与目标策略不同时，先看重要性采样如何校正动作分布，再看连续动作下如何直接对目标动作求梯度。
+- **沿两条路线改进基本算法。** 第 6 节回到 A2C，沿多步估计、GAE、TRPO、PPO 处理噪声和策略更新幅度。第 7 节接着 DPG，沿 DDPG、TD3、SAC 讨论经验复用、价值误差和探索。
+
 ## 1. Introduction {#introduction}
 
 <div class="td-slide">
@@ -712,3 +720,122 @@ $$
 
 </div>
 </div>
+
+## 6. 从 A2C 到 PPO · 如何稳定地改进随机策略？ {#a2c-to-ppo}
+
+### 6.1 多步回报和 GAE {#gae}
+
+一步 A2C 很快就能更新，但第一步之后的回报全由 Critic 估计。如果奖励要经过好几步才出现，早期不准确的 Critic 会让优势信号失真。走到另一端，等完整回合结束再用真实回报，又会把长轨迹里的随机波动都带进估计。多步回报在两者之间选择一个截断长度。
+
+记 $V_t=V_w(s_t)$。先沿轨迹取 $n$ 步真实奖励，再用第 $n$ 步状态的价值补上剩余回报。
+
+$$
+\hat A_t^{(n)}=\sum_{l=0}^{n-1}\gamma^l r_{t+l+1}
++\gamma^n V_{t+n}-V_t.
+$$
+
+将 $\delta_{t+l}=r_{t+l+1}+\gamma V_{t+l+1}-V_{t+l}$ 乘以 $\gamma^l$ 并求和，中间每个价值项出现两次、正负相消，因此 $\hat A_t^{(n)}=\sum_{l=0}^{n-1}\gamma^l\delta_{t+l}$。**GAE（Generalized Advantage Estimation）** 用 $\lambda$ 平滑地衰减较远的 TD 误差。在长度为 $T$ 的采样段上，可从后往前计算：
+
+$$
+\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1},\qquad \hat A_T=0.
+$$
+
+若 $\gamma=0.9$，连续两个 TD 误差是 $0.2$ 和 $1$，则 $\lambda=0$ 时当前优势是 $0.2$，$\lambda=0.8$ 时是 $0.92$。后一步的反馈能传到当前，但也可能带来更多噪声。真正终止时下一状态价值取零；采样段结束或时间上限截断时，若任务本身仍会继续，则在最后一个 TD 目标中保留下一状态的价值。$\lambda=1$ 时得到的是直到采样边界的多步回报减去基线，若边界还需 bootstrap，仍含价值估计。 [GAE 原论文](https://arxiv.org/abs/1506.02438)
+
+**并行采样如何接进来？** 多个环境可以同时生成 rollout。A3C 的 worker 异步提交更新；常见的同步 A2C 收齐一批短轨迹后统一更新。并行方式决定经验怎样送到学习器，多步回报与 GAE 决定怎样从经验计算优势。 [A3C 原论文](https://proceedings.mlr.press/v48/mniha16.html)
+
+### 6.2 TRPO · 为什么要约束策略变化？ {#trpo}
+
+一批轨迹由旧策略 $\pi_{\mathrm{old}}$ 生成。用这批数据做多次梯度更新时，新策略可能已经把概率移到样本很少覆盖的动作上，旧数据对新策略就没那么有代表性了。TRPO 先用动作概率比把新旧策略放进同一个局部目标，再用平均 KL 散度约束更新幅度。
+
+$$
+r_t(\theta)=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\mathrm{old}}(a_t\mid s_t)},
+\qquad
+\max_\theta\ \mathbb E_{\mathrm{old}}[r_t(\theta)\hat A_t]
+\quad\text{s.t.}\quad
+\mathbb E_{\mathrm{old}}[D_{\mathrm{KL}}(\pi_{\mathrm{old}}\|\pi_\theta)]\le d.
+$$
+
+这里 $d$ 是允许的平均变化量，KL 比较的是同一状态下的整个动作分布。这个局部目标沿用旧策略采到的状态，因此动作概率比只校正给定状态下的动作选择。TRPO 的实用实现采用局部二阶近似、共轭梯度和线搜索来找符合约束的更新，计算比普通小批量梯度上升复杂。 [TRPO 原论文](https://arxiv.org/abs/1502.05477)
+
+### 6.3 PPO · 用裁剪限制继续更新的收益 {#ppo}
+
+PPO-Clip 保留旧策略概率比，但把硬约束换成一个可以用小批量梯度法优化的目标。
+
+$$
+L^{\mathrm{clip}}(\theta)=
+\mathbb E_{\mathrm{old}}\!\left[
+\min\!\big(r_t(\theta)\hat A_t,
+\operatorname{clip}(r_t(\theta),1-\epsilon,1+\epsilon)\hat A_t\big)
+\right].
+$$
+
+例如 $\epsilon=0.2$。如果 $\hat A_t=2$、概率比升到 $1.4$，原始项为 $2.8$，裁剪项为 $2.4$，目标只取 $2.4$。继续增加这个好动作的概率没有额外收益。若 $\hat A_t=-2$、概率比降到 $0.6$，两项分别为 $-1.2$ 和 $-1.6$，继续压低坏动作的概率同样没有额外收益。裁剪作用在**优化目标的贡献**上，参数共享或其他样本依然可能推动该动作的概率跨出区间。
+
+1. 用当前策略采集一批短轨迹，保存采样时的 log-probability。
+2. 冻结这一批的旧策略概率与优势，用 GAE 或多步回报得到 $\hat A_t$，并准备 Critic 的价值目标，例如 $\hat A_t+V_{\mathrm{old}}(s_t)$。
+3. 在同一批数据上做有限轮小批量更新。Actor 最大化裁剪目标，Critic 最小化价值回归损失。常可监控实际 KL 和被裁剪样本比例，判断本轮是否走得太远。
+4. 用更新后的策略重新采样。短期复用当前 rollout 与长期从历史 replay buffer 抽样属于不同的数据用法。
+
+$\epsilon$ 控制裁剪边界，学习率和每批优化轮数也影响策略实际变化量。$\lambda$ 则影响优势估计本身。遇到训练不稳时，可先判断是优势噪声太大，还是同一批数据更新得太久。 [PPO 原论文](https://arxiv.org/abs/1707.06347)
+
+## 7. 从 DPG 到 SAC · 复用数据时怎样保持稳定？ {#dpg-to-sac}
+
+### 7.1 DDPG · 把 DPG 和经验回放接起来 {#ddpg}
+
+DPG 给出了 Actor 的更新方向。用深度网络表示 Critic 时，训练目标会移动，连续交互得到的转移也往往相似。第 8 课 DQN 的两项设计正好能接到这一步。**经验回放**允许多次复用转移；**目标网络**提供缓慢变化的下一步目标。
+
+在 DDPG 中，用加噪声的行为动作采集 $(s,a,r,s',d)$，其中 $d=1$ 表示真正终止。缓冲区里保存实际执行的 $a$。从中抽取小批量后，目标 Actor $\mu_{\bar\theta}$ 在下一状态给出动作，目标 Critic $Q_{\bar w}$ 评价它：
+
+$$
+y=r+\gamma(1-d)\,Q_{\bar w}(s',\mu_{\bar\theta}(s')).
+$$
+
+Critic 拟合 $Q_w(s,a)$ 到 $y$。Actor 在同一批状态上输出自己的动作，并沿 $\nabla_\theta\mu_\theta(s)\nabla_a Q_w(s,a)|_{a=\mu_\theta(s)}$ 改进。用 $0<\tau\ll 1$ 将目标参数缓慢移向在线参数，例如 $\bar w\leftarrow(1-\tau)\bar w+\tau w$，目标 Actor 同样处理。探索噪声太小可能覆盖不到替代动作，太大又会让很多训练样本来自目标策略很少使用的区域。 [DDPG 原论文](https://arxiv.org/abs/1509.02971)
+
+### 7.2 TD3 · Actor 会追着 Critic 的高估走 {#td3}
+
+DDPG 的 Actor 专门寻找 Critic 认为价值会上升的方向。若 Critic 凑巧在某些动作上估得太高，Actor 就可能走向那些动作；这个误差还会通过 bootstrap 进入下一轮目标。TD3（Twin Delayed DDPG）用三项改动处理这个反馈。
+
+- **双 Critic。** 用两个目标估计中的较小值构造 TD target，减弱单个 Critic 的过度乐观。若两者分别给出 $6$ 和 $4$，bootstrap 用 $4$。它也可能保守地低估。
+- **目标策略平滑。** 在下一状态的目标动作上加入截断噪声，再将动作限制到有效范围。这样，Critic 的目标会反映邻近动作的价值，尖锐的估计峰值更难支配更新。这个噪声用于构造训练目标，采样时的探索噪声另有作用。
+- **延迟 Actor 更新。** 两个 Critic 多更新几次，Actor 和目标网络再更新一次，给价值估计更多时间跟上。
+
+$$
+\begin{aligned}
+a'&=\operatorname{clip}_{\mathcal A}\big(\mu_{\bar\theta}(s')+\operatorname{clip}(\xi,-c,c)\big),\\
+y&=r+\gamma(1-d)\min_{i=1,2}Q_{\bar w_i}(s',a').
+\end{aligned}
+$$
+
+训练时两个在线 Critic 都拟合同一个 $y$；延迟到 Actor 更新时，原算法用第一个在线 Critic 的动作梯度。平滑噪声大小涉及对邻近动作应有多相似的假设，更新间隔则影响 Critic 与 Actor 改进的相对速度。 [TD3 原论文](https://proceedings.mlr.press/v80/fujimoto18a.html)
+
+### 7.3 SAC · 把探索写进目标 {#sac}
+
+DDPG 和 TD3 的目标 Actor 给出一个确定性动作，采样时可以额外加噪声。如果希望策略自己控制动作分布的宽窄，就需要给分布的随机性一个学习信号。**Soft Actor–Critic（SAC）** 在回报目标中加入策略熵，温度 $\alpha$ 决定探索在目标中的权重。
+
+$$
+J_{\mathrm{soft}}(\pi)=\mathbb E_\pi\!\left[
+\sum_{t\ge0}\gamma^t\big(r_{t+1}-\alpha\log\pi(a_t\mid s_t)\big)
+\right].
+$$
+
+对给定状态取动作期望，$-\mathbb E[\log\pi(a\mid s)]$ 就是策略熵。软价值因而包含「动作价值加上熵奖励」。对连续动作的常用双 Critic 版本，在下一状态按当前随机策略抽取 $a'$，计算
+
+$$
+y=r+\gamma(1-d)\left[
+\min_{i=1,2}Q_{\bar w_i}(s',a')-\alpha\log\pi_\theta(a'\mid s')
+\right].
+$$
+
+两个 Critic 用回放数据拟合目标；Actor 在回放状态上最小化 $\alpha\log\pi_\theta(a\mid s)-\min_i Q_{w_i}(s,a)$ 的期望。连续动作下可把 $a$ 写成由状态、参数和独立噪声共同确定的可微函数，用重参数化把梯度从动作传回策略。自动温度版本用目标熵调节 $\alpha$，让策略在追求回报时保留适量随机性。 [SAC 与自动温度原论文](https://arxiv.org/abs/1812.05905)
+
+## 8. 如何把算法用在同一个问题上？ {#actor-critic-practice}
+
+先确定要观察哪种失败，再选改动。
+
+- **策略变化太快。** 对同一批 rollout 记录优势、概率比和 KL。用 A2C 作为基线，换成 PPO 时观察概率比是否大幅漂移，并区分 GAE 的作用和裁剪的作用。
+- **交互得来的数据很贵。** 连续动作问题上可比较 DDPG、TD3 与 SAC。固定交互预算和评估协议，分别看回报、Critic 估计与实际回报的差距，以及不同随机种子下的波动。
+- **并行采样跟不上学习器。** A3C 展示了异步更新的做法；IMPALA 将采样器和学习器进一步解耦。采样策略可能落后于学习器，V-trace 用截断重要性比率校正多步价值目标。它处理的是策略版本滞后这一类问题。 [IMPALA 原论文](https://proceedings.mlr.press/v80/espeholt18a.html)
+
+**自检。** 给定一条转移，分别指出 A2C、PPO 和 TD3 的 Critic 目标用哪些量，Actor 更新又用哪些量。然后改动 PPO 的优化轮数或 TD3 的 Critic 更新间隔，先写下预期，再检查数据是否支持。

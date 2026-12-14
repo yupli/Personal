@@ -54,7 +54,7 @@ outline: [2, 3]
 
 ### Actor–Critic · 用价值估计指导策略更新
 
-**第 10 课。** Actor 负责选择动作和改进策略，Critic 负责估计该策略的价值。QAC 用动作价值指导 Actor；课件中的一步 A2C 用状态价值构造 TD 误差，作为优势的样本估计。接着讨论如何利用另一条策略采到的数据，以及 DPG 如何通过动作价值对动作的梯度改进确定性策略。 [Actor–Critic 方法](actor-critic.md)
+**第 10 课。** Actor 负责选择动作和改进策略，Critic 负责估计价值。从 QAC 和一步 A2C 出发，先学习优势估计和行为策略与目标策略的区别，再沿两条路线深入：用 GAE 和 PPO 改进随机策略，用 DDPG、TD3 和 SAC 在连续动作任务中复用经验。 [Actor–Critic 方法](actor-critic.md#actor-critic-roadmap)
 
 </div>
 </section>
