@@ -26,8 +26,18 @@ function onScroll() {
   timer=window.setTimeout(()=>{timer=undefined;record();},250);
 }
 function update() { if(timer!==undefined){clearTimeout(timer);timer=undefined;} nextTick(()=>requestAnimationFrame(record)); }
-onMounted(()=>{update();window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("pagehide",record);});
-onBeforeUnmount(()=>{clearTimeout(timer);window.removeEventListener("scroll",onScroll);window.removeEventListener("pagehide",record);});
+function flushScroll() {
+  // Closing an idle tab must not overwrite a newer position or a cleared shelf.
+  if(timer===undefined)return;
+  clearTimeout(timer);
+  timer=undefined;
+  record();
+}
+watch(reading.recent, item=>{
+  if(!item){clearTimeout(timer);timer=undefined;}
+});
+onMounted(()=>{update();window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("pagehide",flushScroll);});
+onBeforeUnmount(()=>{clearTimeout(timer);window.removeEventListener("scroll",onScroll);window.removeEventListener("pagehide",flushScroll);});
 watch(()=>page.value.relativePath,update);
 </script>
 

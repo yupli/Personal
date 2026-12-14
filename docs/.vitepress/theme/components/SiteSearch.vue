@@ -61,7 +61,10 @@ function isCompositionKey(e: KeyboardEvent) {
 }
 function shortcut(e:KeyboardEvent) {
   if (isCompositionKey(e)) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="k") { e.preventDefault(); open(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="k") {
+    e.preventDefault();
+    if (!document.querySelector("dialog[open]:not(.pk-search-dialog)")) open();
+  }
 }
 function goToFirst(e:KeyboardEvent) {
   if (isCompositionKey(e)) return;

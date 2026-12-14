@@ -81,10 +81,19 @@
 .vp-doc .pk-lesson-list li {
   display:grid;
   margin:0;
+}
+.vp-doc .pk-lesson-list li > a {
+  display:block;
   padding:10px 14px;
   border:1px solid var(--vp-c-divider);
   border-radius:8px;
 }
+.vp-doc .pk-lesson-list li > a:is(:hover,:focus-visible,:active) {
+  background:var(--vp-c-brand-soft);
+  border-color:var(--vp-c-brand-1);
+}
+.vp-doc details > summary { cursor:pointer; min-height:36px; padding-block:6px; }
+.pk-demo .pk-btn:disabled { cursor:not-allowed; opacity:.55; background:var(--vp-c-bg-soft); }
 .VPLocalNavOutlineDropdown a.outline-link {
   white-space:normal;
   overflow-wrap:anywhere;
@@ -124,8 +133,16 @@
 @media(max-width:640px) {
   .pk-search-trigger kbd { display:none; }
   .pk-search-trigger { min-height:40px; margin-inline-end:3px; }
-  .pk-doc-tools .pk-btn { min-height:44px; }
+  .pk-doc-tools .pk-btn,.pk-demo .pk-btn,.pk-zoom-trigger,.pk-dialog .pk-btn,
+  .pk-shelf .pk-btn,.vp-doc details > summary,.pk-demo input[type="range"] { min-height:44px; }
+  .pk-saved .pk-btn { flex-shrink:0; }
   .pk-shelf { margin-top:18px; }
+}
+@media (hover:none), (max-width:640px) {
+  .vp-doc div[class*="language-"]:has(> button.copy) { padding-top:48px; }
+  .vp-doc div[class*="language-"] > button.copy { opacity:1; top:6px; }
+  .vp-doc div[class*="language-"] > button.copy + span.lang { right:64px; }
+  .vp-doc div[class*="language-"] > .line-numbers-wrapper { top:48px; }
 }
 @media(max-width:520px) {
   .vp-doc .pk-lesson-list li { grid-template-columns:1fr; }
