@@ -179,6 +179,7 @@ export default defineConfig({
       "/reinforcement-learning/": [
         { text: "强化学习", link: "/reinforcement-learning/" },
         { text: "Outline", link: "/reinforcement-learning/#outline" },
+        { text: "总览课 · 强化学习知识地图", link: "/reinforcement-learning/knowledge-map" },
         ...lessonGroups.map(({ text, items }) => ({ text, items })),
         { text: "附录", link: "/reinforcement-learning/appendix" },
         { text: "课件", link: courseSlidesUrl },

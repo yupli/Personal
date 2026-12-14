@@ -78,6 +78,44 @@
 .pk-image-dialog a { color:var(--vp-c-brand-1); text-decoration:underline; }
 .pk-doc-tools { display:flex; gap:8px 12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:16px; }
 .vp-doc .pk-lesson-list { display:grid; gap:8px; list-style:none; padding:0; }
+.rl-map {
+  display:grid;
+  gap:24px;
+  margin-block:32px;
+  padding-inline-start:22px;
+  border-inline-start:2px solid var(--vp-c-divider);
+}
+.rl-map-node {
+  --map-accent:var(--vp-c-brand-1);
+  --map-tint:var(--vp-c-brand-soft);
+  position:relative;
+  border:1px solid var(--vp-c-divider);
+  border-radius:16px;
+  padding:clamp(16px, 4vw, 30px);
+  background:linear-gradient(155deg, var(--map-tint), transparent 210px), var(--vp-c-bg);
+}
+.rl-map-planning { --map-accent:var(--vp-c-warning-1); --map-tint:var(--vp-c-warning-soft); }
+.rl-map-learning { --map-accent:var(--vp-c-tip-1); --map-tint:var(--vp-c-tip-soft); }
+.rl-map-node::before {
+  content:"";
+  position:absolute;
+  inset-block-start:30px;
+  inset-inline-start:-30px;
+  block-size:12px;
+  inline-size:12px;
+  border:2px solid var(--vp-c-bg);
+  border-radius:50%;
+  background:var(--map-accent);
+}
+.vp-doc .rl-map-node > h2 { margin:0; padding:0; border:0; }
+.rl-map-branch {
+  margin-block-start:20px;
+  padding:14px clamp(12px, 3vw, 22px);
+  border-inline-start:3px solid var(--map-accent);
+  border-radius:8px;
+  background:var(--vp-c-bg-soft);
+}
+.vp-doc .rl-map-branch > h3 { margin:0; }
 .vp-doc .pk-lesson-list li {
   display:grid;
   margin:0;

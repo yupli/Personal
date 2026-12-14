@@ -10,6 +10,8 @@ import LessonCatalog from '../.vitepress/theme/components/LessonCatalog.vue'
 
 ## Outline
 
+[阅读总览课 · 强化学习知识地图](knowledge-map.md)
+
 ![强化学习课程路线图：从贝尔曼方程与最优方程出发，衔接值迭代与策略迭代、蒙特卡洛、随机近似和时序差分，再到价值函数近似、策略梯度及 Actor–Critic。](./resources/course-outline.png)
 
 ## 目录
