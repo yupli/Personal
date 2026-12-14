@@ -40,6 +40,8 @@ Actor 用当前策略与环境交互，Critic 从交互经验中评估该策略�
 
 ## 2. The Simplest Actor–Critic (QAC) {#qac}
 
+接着第 9 课的 REINFORCE 看，Actor 仍用对数策略梯度改进策略。QAC 改的是**给梯度加权的信号**：把完整回合的回报换成 Critic 用一步 TD 学到的 $q(s,a,w)$，收到一条转移后就可以更新。
+
 ### 2.1 From Policy Gradient to Actor and Critic {#qac-policy-gradient}
 
 <div class="td-slide">
@@ -135,6 +137,8 @@ QAC 中的 **Q** 指 Critic 学习动作价值 $q(s,a,w)$。Actor 的梯度由�
 </div>
 
 ## 3. Advantage Actor–Critic (A2C) {#a2c}
+
+QAC 用动作的绝对价值给梯度加权。A2C 先减去当前状态的平均水平 $v_\pi(s)$，让 Actor 根据动作**比平均水平好多少**来更新。接下来还能用一步 TD error 估计这个差值，因此 Critic 只需学习状态价值。
 
 从 QAC 扩展到 A2C 时，课件先引入 **baseline**，目的是降低梯度估计的方差。
 
@@ -387,6 +391,8 @@ $$
 
 ## 4. Trust Region Policy Optimization（TRPO） {#trpo}
 
+到 A2C 和 GAE 为止，我们已经能估计哪些动作值得强化。TRPO 沿用优势作为改进信号，把问题推进到**一次可以改多远**：它给策略更新加上 KL 约束，避免新策略一步走得太远。
+
 ### 4.1 策略为什么不能一次改太多？
 
 <div class="td-slide">
@@ -459,6 +465,8 @@ $d$ 控制允许改变多少，阻尼影响曲率近似的数值稳定性。实�
 
 ## 5. Proximal Policy Optimization（PPO） {#ppo}
 
+PPO 延续 TRPO 的问题设定，也用旧策略采样、用优势和新旧动作概率比衡量改进。PPO-Clip 改的是**约束更新的方式**：把平均 KL 约束下的求解换成裁剪代理目标，就可以用普通的小批量梯度更新。裁剪限制的是样本在目标中继续获益的空间。
+
 ### 5.1 从 KL 约束到裁剪目标
 
 <div class="td-slide">
@@ -516,6 +524,8 @@ $$
 </div>
 
 ## 6. Off-policy Actor–Critic {#off-policy-actor-critic}
+
+这里回到另一个问题：**经验可以由谁采集？** 前面 PPO 在一批当前 rollout 上做有限轮更新。下面的 off-policy Actor–Critic 则允许经验来自单独的行为策略，并讨论动作概率比能校正哪一部分分布。
 
 ### 6.1 Introduction {#off-policy-introduction}
 
@@ -738,6 +748,8 @@ $$
 
 ## 7. Deterministic Actor–Critic (DPG) {#deterministic-actor-critic}
 
+上一节的 Actor 用随机策略的对数概率梯度更新。若连续动作策略直接输出一个动作，DPG 就从 Critic 的动作价值对该动作求导，再通过链式法则更新 Actor。Critic 仍负责评价目标策略。
+
 ### 7.1 Introduction {#dpg-introduction}
 
 <div class="td-slide">
@@ -895,6 +907,8 @@ $$
 
 ## 8. Deep Deterministic Policy Gradient（DDPG） {#ddpg}
 
+DDPG 保留 DPG 的**确定性 Actor 更新方向**，加入了第 8 课已经见过的经验回放和目标网络。现在同一条交互可以多次训练，而 Critic 的 bootstrap 目标由缓慢更新的目标 Actor 和目标 Critic 算出。
+
 ### 8.1 为什么给 DPG 加回放和目标网络？
 
 <div class="td-slide">
@@ -940,6 +954,8 @@ Critic 拟合 $Q_w(s,a)$ 到 $y$。Actor 在同一批状态上输出自己的动
 </div>
 
 ## 9. Twin Delayed DDPG（TD3） {#td3}
+
+TD3 继续使用 DDPG 的确定性 Actor、经验回放和目标网络，重点改的是**Critic 的估值如何影响 Actor**：两个 Critic 取较小目标、平滑目标动作、延迟策略更新，分别限制高估、尖锐估值和 Actor 对短期误差的追逐。
 
 ### 9.1 为什么 Actor 容易利用估值错误？
 
@@ -991,6 +1007,8 @@ $$
 </div>
 
 ## 10. Soft Actor–Critic（SAC） {#sac}
+
+接着 TD3 看，SAC 也用经验回放和双 Critic，但把学习目标推进到**策略怎样主动保留探索**：用随机 Actor，并在目标中加入熵奖励。这个变化既进入 Critic 的下一步价值，也进入 Actor 的训练损失。这里按共享机制串联两种方法。
 
 ### 10.1 为什么把探索放进目标？
 
