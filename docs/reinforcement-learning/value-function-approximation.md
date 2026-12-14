@@ -451,18 +451,29 @@ $$
 
 **与 Bellman Optimality Equation 的关系**。若 $\hat q=q^*$，则 $\mathbb E[\delta\mid S,A]=0$。随机奖励或转移仍可能让单次 TD error 非零。这里是先对单次误差平方再取期望，Bellman optimality residual 的平方则是先对误差取条件期望再平方。
 
-因为 $w$ 同时出现在预测和 $Y(w)$ 中，每次更新预测也会改变 target。DQN 用另一组参数计算 target，并把这组参数固定一段时间。
-
 </div>
 </div>
 
 #### 7.2 Online Network 与 Target Network {#_6-1-online-network-与-target-network}
 
 <div class="td-slide">
+<div class="td-slide-title">为什么要固定一段时间的训练目标？</div>
+<div class="td-slide-body">
+
+先用 7.1 的**单网络**做一次更新。给定同一条转移 $(S,A,R,S')$，网络要修正的是当前预测 $\hat q(S,A,w)$，它要靠近的目标 $Y(w)$ 则用同一个网络在下一状态 $S'$ 的估计计算。
+
+两处共用参数 $w$，所以即使这条转移没变，更新参数后重新计算的目标也可能变。比如，若 $R=1$、$\gamma=0.9$，下一状态的最大 Q 值原来是 $4$，目标就是 $1+0.9\times4=4.6$。如果这次更新使下一状态的最大 Q 值变成 $5$，同一条转移的新目标就变成 $5.5$。**网络在修正预测的同时，也可能改变用来衡量预测误差的目标。**
+
+DQN 的做法是先复制一份当前网络的参数，用这份快照计算目标，并让它在接下来的若干次更新中保持固定。同一条转移在这段时间里会得到同一个目标。
+
+</div>
+</div>
+
+<div class="td-slide">
 <div class="td-slide-title">Technique 1 · 固定 Target，再更新 Online Network</div>
 <div class="td-slide-body">
 
-**Online network**（课件也称 main network）用参数 $w$ 预测 $\hat q(S,A,w)$。**Target network** 用参数 $w_T$ 计算 $Y_T$。
+现在就有了两份结构相同、参数分别存放的网络。**Online network（主网络）**用参数 $w$ 给出当前预测 $\hat q(S,A,w)$，每次训练都更新。**Target network（目标网络）**用快照参数 $w_T$ 估计下一状态的动作价值，用来计算 $Y_T$。
 
 $$
 \begin{aligned}
