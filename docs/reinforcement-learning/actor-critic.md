@@ -365,13 +365,41 @@ $$
 +\gamma^n V_{t+n}-V_t.
 $$
 
-将 $\delta_{t+l}=r_{t+l+1}+\gamma V_{t+l+1}-V_{t+l}$ 乘以 $\gamma^l$ 并求和，中间每个价值项出现两次、正负相消，因此 $\hat A_t^{(n)}=\sum_{l=0}^{n-1}\gamma^l\delta_{t+l}$。**GAE（Generalized Advantage Estimation）** 用 $\lambda$ 平滑地衰减较远的 TD 误差。在长度为 $T$ 的采样段上，可从后往前计算：
+将 $\delta_{t+l}=r_{t+l+1}+\gamma V_{t+l+1}-V_{t+l}$ 乘以 $\gamma^l$ 并求和，中间每个价值项出现两次、正负相消，因此 $\hat A_t^{(n)}=\sum_{l=0}^{n-1}\gamma^l\delta_{t+l}$。当 $n=1$ 时，这就是一步 A2C 用的 $\delta_t$。
+
+</div>
+</div>
+
+<div class="td-slide">
+<div class="td-slide-title">GAE · 把不同步数的优势估计混合起来</div>
+<div class="td-slide-body">
+
+现在有一步、两步、三步等多种估计，该选哪一个？**GAE（Generalized Advantage Estimation，广义优势估计）** 用 $\lambda\in[0,1]$ 给它们分配权重。设当前位置距离采样段末尾还有 $N=T-t$ 步。前 $N-1$ 项用几何权重，剩下的权重都给最长的那项，使权重总和为 $1$。
+
+$$
+\hat A_t^{\mathrm{GAE}}
+=(1-\lambda)\sum_{n=1}^{N-1}\lambda^{n-1}\hat A_t^{(n)}
++\lambda^{N-1}\hat A_t^{(N)}.
+$$
+
+例如，$\delta_{t+1}$ 从两步估计起才出现，这些估计的权重之和正好是 $\lambda$。再乘上原本的折扣 $\gamma$，它的系数就是 $\gamma\lambda$。同理，$\delta_{t+l}$ 的系数是 $(\gamma\lambda)^l$。把这一串 TD 误差拆成当前项和后续项，就能从后向前算。
 
 $$
 \hat A_t=\delta_t+\gamma\lambda\hat A_{t+1},\qquad \hat A_T=0.
 $$
 
 若 $\gamma=0.9$，连续两个 TD 误差是 $0.2$ 和 $1$，则 $\lambda=0$ 时当前优势是 $0.2$，$\lambda=0.8$ 时是 $0.92$。后一步的反馈能传到当前，但也可能带来更多噪声。真正终止时下一状态价值取零；采样段结束或时间上限截断时，若任务本身仍会继续，则在最后一个 TD 目标中保留下一状态的价值。$\lambda=1$ 时得到的是直到采样边界的多步回报减去基线，若边界还需 bootstrap，仍含价值估计。 [GAE 原论文](https://arxiv.org/abs/1506.02438)
+
+</div>
+</div>
+
+<div class="td-slide">
+<div class="td-slide-title">从 GAE 接到 TRPO 和 PPO</div>
+<div class="td-slide-body">
+
+收完一批轨迹后，先用该批次的 Critic 预测计算 $\delta_t$，再按每条轨迹倒推 $\hat A_t$。如果同一个缓冲区拼接了多个回合，倒推时要在每个回合边界停止，避免把下一回合的奖励传给上一回合；时间上限截断时，如任务仍会继续，最后一个 TD error 仍可用截断前的最后观测做 bootstrap。
+
+在后面的 [PPO 训练流程](#ppo) 中，先用 GAE 得到这一批数据的优势，再将它固定下来，供多轮 Actor 更新使用。**GAE 决定每个样本提供多强的改进信号；TRPO 和 PPO 决定拿到这个信号以后，策略怎么改。**
 
 </div>
 </div>
