@@ -33,20 +33,30 @@ function setScrollable(el:HTMLElement,label:string,wide:boolean) {
   }
 }
 function addResizeHint(el:HTMLElement,label:string,tools:HTMLElement) {
-  const hint=note("可横向滑动"); tools.prepend(hint);
-  const update=()=>{
+  const hint=note("可横向滑动"); hint.hidden=true; tools.prepend(hint);
+  const update=(writes: Write[])=>{
     const wide=el.scrollWidth>el.clientWidth+3;
-    hint.hidden=!wide;
-    setScrollable(el,label,wide);
+    writes.push(()=>{
+      hint.hidden=!wide;
+      setScrollable(el,label,wide);
+    });
   };
-  update();
+
   const target=el.firstElementChild;
   resize?.observe(el);
   if(target instanceof Element)resize?.observe(target);
   observeResize.set(el,update);
   if(target instanceof Element) observeResize.set(target,update);
 }
-const observeResize=new Map<Element,()=>void>();
+type Write = () => void;
+const observeResize=new Map<Element,(writes:Write[])=>void>();
+// Measure each container once, before any hint changes invalidate layout.
+function measure(entries: ResizeObserverEntry[]) {
+  const writes: Write[] = [];
+  const readers = new Set(entries.map(entry => observeResize.get(entry.target)));
+  for (const read of readers) read?.(writes);
+  for (const write of writes) write();
+}
 function narrowComparison(doc:HTMLElement) {
   const table=[...doc.querySelectorAll<HTMLTableElement>("table")].find(el=>el.tHead?.textContent?.includes("Policy Iteration")&&el.tHead.textContent.includes("Value Iteration")&&el.rows.length===6);
   if(!table)return;
@@ -96,12 +106,14 @@ function decorate() {
   for(const el of doc.querySelectorAll<HTMLElement>("mjx-container:not([display]):not(table mjx-container)")){
     const glyph=el.querySelector(":scope > svg");
     if(!glyph)continue;
-    const update=()=>{
+    const update=(writes: Write[])=>{
       const wide=glyph.getBoundingClientRect().width>el.getBoundingClientRect().width+1;
-      el.classList.toggle("pk-wide-math",wide);
-      setScrollable(el,"公式",wide);
+      writes.push(()=>{
+        el.classList.toggle("pk-wide-math",wide);
+        setScrollable(el,"公式",wide);
+      });
     };
-    update();
+
     observeResize.set(el,update);
     resize?.observe(el);
   }
@@ -124,7 +136,7 @@ watch(()=>route.path,()=>{
  nextTick(()=>{schedule();window.clearTimeout(rebuildTimer);rebuildTimer=window.setTimeout(schedule,300);});
 });
 onMounted(()=>{
- resize=new ResizeObserver(entries=>entries.forEach(x=>observeResize.get(x.target)?.()));
+ resize=new ResizeObserver(measure);
  mutation=new MutationObserver(()=>{if(document.querySelector("main .vp-doc")!==built)schedule();});
  mutation.observe(document.getElementById("VPContent")??document.body,{subtree:true,childList:true});
  schedule();

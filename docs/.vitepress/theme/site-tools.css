@@ -1,5 +1,11 @@
 /* Reading aids inherit the site palette in both appearances. */
 :root { --pk-focus:var(--vp-c-brand-1); }
+#VPContent[aria-busy="true"]::before {
+  content:"正在加载…";
+  position:fixed; top:8px; left:50%; transform:translateX(-50%);
+  z-index:100; pointer-events:none; padding:4px 12px; border-radius:8px;
+  background:var(--vp-c-brand-1); color:var(--vp-c-white); font-size:13px;
+}
 :focus-visible { outline:2px solid var(--pk-focus); outline-offset:3px; }
 .site-math-defs { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none; }
 .pk-btn {

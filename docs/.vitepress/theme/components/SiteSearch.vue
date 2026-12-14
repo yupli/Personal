@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { useRoute, withBase } from "vitepress";
 import { normalizeSearch, searchParts } from "../search-excerpt";
 
@@ -10,20 +10,25 @@ const trigger = ref<HTMLButtonElement>();
 const query = ref("");
 const composing = ref(false);
 const area = ref("");
-const index = ref<SearchDoc[]>([]);
+const index = shallowRef<SearchDoc[]>([]);
+const searchable = computed(() => index.value.map(doc => ({
+  doc, title: normalizeSearch(doc.title),
+  sections: doc.sections.map(section => ({
+    section, heading: normalizeSearch(section.title), body: normalizeSearch(section.text)
+  }))
+})));
 const state = ref<"idle"|"loading"|"error"|"ready">("idle");
 const route = useRoute();
 const results = computed(() => {
   const terms = [...new Set(normalizeSearch(query.value).split(/\s+/).filter(Boolean))];
   if (!terms.length) return [];
-  return index.value.flatMap(doc => {
+  return searchable.value.flatMap(({doc,title,sections}) => {
     if (area.value && doc.area !== area.value) return [];
-    const title = normalizeSearch(doc.title);
-    return doc.sections.map(section => {
-      const heading = normalizeSearch(section.title), body = normalizeSearch(section.text);
+    return sections.map(({section,heading,body}) => {
       const score = terms.reduce((sum,t) => sum + (heading.includes(t) ? 12 : title.includes(t) ? 8 : body.includes(t) ? 2 : 0),0);
-      return {doc,section,score,match:terms.every(t=>heading.includes(t)||title.includes(t)||body.includes(t))};
-    }).filter(r=>r.match).sort((a,b)=>b.score-a.score).slice(0,2);
+      return {doc,section,score,heading,match:terms.every(t=>heading.includes(t)||title.includes(t)||body.includes(t))};
+    }).filter(r=>r.match).sort((a,b)=>b.score-a.score)
+      .filter((r,i)=>i<2 || terms.some(t=>r.heading.includes(t)));
   }).sort((a,b)=>b.score-a.score)
     .slice(0,20)
     .map(({ doc, section }) => ({

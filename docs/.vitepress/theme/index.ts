@@ -10,6 +10,18 @@ import "./site-tools.css";
 
 export default {
   extends: DefaultTheme,
+  enhanceApp({ router }: import("vitepress").EnhanceAppContext) {
+    if (import.meta.env.SSR) return;
+    let pending = "";
+    router.onBeforePageLoad = href => {
+      pending = href;
+      document.getElementById("VPContent")?.setAttribute("aria-busy", "true");
+    };
+    router.onAfterRouteChange = href => {
+      if (pending !== href) return;
+      document.getElementById("VPContent")?.removeAttribute("aria-busy");
+    };
+  },
   Layout: () => h(DefaultTheme.Layout, null, {
     "nav-bar-content-before": () => h(SiteSearch),
     "doc-before": () => h(ReadingToolbar),

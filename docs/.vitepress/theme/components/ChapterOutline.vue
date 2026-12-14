@@ -58,16 +58,17 @@ function syncHeadings() {
 function updateActive() {
   frame = 0;
   if (target.value?.closest(".VPSidebar.open")) return;
-  const visible = headings.value.filter(({ element }) => element.getClientRects().length);
   const scrollRoot = document.scrollingElement;
   if (window.scrollY > 0 && scrollRoot && scrollRoot.scrollHeight - window.innerHeight - window.scrollY <= 2) {
-    activeId.value = visible[visible.length - 1]?.element.id ?? "";
+    activeId.value = [...headings.value].reverse().find(({element}) => element.getClientRects().length)?.element.id ?? "";
     return;
   }
   const boundary = getScrollOffset() + 12;
   let current = "";
-  for (const { element } of visible) {
-    if (element.getBoundingClientRect().top > boundary) break;
+  for (const { element } of headings.value) {
+    const rect = element.getClientRects()[0];
+    if (!rect) continue;
+    if (rect.top > boundary) break;
     current = element.id;
   }
   activeId.value = current;
@@ -105,12 +106,17 @@ function jumpFromMobile(event: MouseEvent, heading: HTMLElement) {
 }
 
 function preserveReadingPosition(event: MouseEvent) {
-  if (!headings.value.length || !(event.target instanceof Element) ||
-      !event.target.closest(".VPLocalNav .menu")) return;
+  if (!(event.target instanceof Element)) return;
+  const chapter = event.target.closest<HTMLAnchorElement>(".VPSidebar.open .item a");
+  if (chapter && chapter.pathname === location.pathname && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    document.querySelector<HTMLElement>(".Layout > .VPBackdrop")?.click();
+  }
+  if (!headings.value.length || !event.target.closest(".VPLocalNav .menu")) return;
   const top = window.scrollY;
   // The drawer focuses itself when opened. Keep that focus change from moving the document.
   void nextTick(() => requestAnimationFrame(() => {
     window.scrollTo(0, top);
+    revealActive();
     scheduleUpdate();
   }));
 }

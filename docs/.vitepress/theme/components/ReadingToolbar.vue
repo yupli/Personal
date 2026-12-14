@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onBeforeUnmount, watch } from "vue";
-import { useData } from "vitepress";
+import { getScrollOffset, useData } from "vitepress";
 import { useReading } from "../reading";
 
 const {page}=useData();
@@ -12,13 +12,13 @@ let timer:number|undefined;
 function record() {
   if(!isArticle.value)return;
   let section="";
+  const boundary=getScrollOffset()+12;
   for(const heading of document.querySelectorAll<HTMLElement>(".vp-doc h2[id], .vp-doc h3[id], .vp-doc h4[id]")){
-    if(heading.getBoundingClientRect().top>135)break;
+    if(!heading.getClientRects().length)continue;
+    if(heading.getBoundingClientRect().top>boundary)break;
     section=heading.id;
   }
-  if(!section && location.hash) {
-    try { section=decodeURIComponent(location.hash.slice(1)); } catch {}
-  }
+  if(reading.recent.value?.path===path.value && reading.recent.value.section===section)return;
   reading.record({path:path.value,title:page.value.title,section});
 }
 function onScroll() {
