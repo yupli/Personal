@@ -14,4 +14,6 @@ import LessonCatalog from '../.vitepress/theme/components/LessonCatalog.vue'
 
 ## 目录
 
+第 1–3 课介绍基本概念与贝尔曼方程。第 4 课在环境模型已知时，用值迭代和策略迭代求解 MDP。从第 5 课开始，课程转入 model-free 方法，在模型未知时从采样经验学习。
+
 <LessonCatalog />

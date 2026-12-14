@@ -13,6 +13,17 @@ export const lessonList = [
   ["actor-critic", "Actor–Critic 方法"],
 ] as const;
 
+const lessonEntries = lessonList.map(([, title], index) => ({
+  text: "第 " + (index + 1) + " 课 · " + title,
+  link: lessonLink(index),
+}));
+
+export const lessonGroups = [
+  { text: "基础概念与理论", start: 1, items: lessonEntries.slice(0, 3) },
+  { text: "Model-based（模型已知）", start: 4, items: lessonEntries.slice(3, 4) },
+  { text: "Model-free（模型未知）", start: 5, items: lessonEntries.slice(4) },
+];
+
 export function lessonInfo(path: string) {
   const match = /(?:^|\/)reinforcement-learning\/([^/]+?)(?:\.(?:html|md))?$/.exec(path);
   if (!match) return;

@@ -1,6 +1,6 @@
 import { defineConfig } from "vitepress";
 import container from "markdown-it-container";
-import { courseSlidesUrl, lessonInfo, lessonLink, lessonList } from "./lessons";
+import { courseSlidesUrl, lessonGroups, lessonInfo, lessonLink, lessonList } from "./lessons";
 import { writeSearchIndex } from "./site-content.mts";
 import { enhanceMath } from "./site-math.mts";
 
@@ -179,10 +179,7 @@ export default defineConfig({
       "/reinforcement-learning/": [
         { text: "强化学习", link: "/reinforcement-learning/" },
         { text: "Outline", link: "/reinforcement-learning/#outline" },
-        ...lessonList.map(([, title], index) => ({
-          text: "第 " + (index + 1) + " 课 · " + title,
-          link: lessonLink(index),
-        })),
+        ...lessonGroups.map(({ text, items }) => ({ text, items })),
         { text: "附录", link: "/reinforcement-learning/appendix" },
         { text: "课件", link: courseSlidesUrl },
       ],
